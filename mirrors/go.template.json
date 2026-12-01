@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "name": "go",
+  "revision": "1",
+  "default": false,
+  "upstreams": [
+    {
+      "id": "goproxy",
+      "ecosystem": "go",
+      "base_url": "https://proxy.golang.org/",
+      "sumdb": {
+        "base_url": "https://sum.golang.org/"
+      },
+      "module_prefixes": [
+        "example.com/replace-with-approved-module"
+      ]
+    }
+  ]
+}
