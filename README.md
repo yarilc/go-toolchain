@@ -1,17 +1,17 @@
 # go-toolchain
 
-A zero-build Go `1.27.4` toolchain kit and optional operator-scoped Go dependency mirror profile for the sandbox toolchain and mirror libraries (`sandbox-container` and its sibling wrappers).
+A zero-build Go `1.27.4` dual-architecture (`x86_64` and `aarch64`) toolchain kit and optional operator-scoped Go dependency mirror profile for the sandbox toolchain and mirror libraries (`sandbox-container` and its sibling wrappers).
 
-The kit extracts `/usr/local/go` from the digest-pinned official Go OCI image (`docker.io/library/golang@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea`) without building any image on the host, and can optionally generate a Go dependency mirror profile for `https://proxy.golang.org/` with separate `sumdb` origin `https://sum.golang.org/` (`sandbox-ref-38` or later).
+Both recipes extract `/usr/local/go` from digest-pinned official Go `1.27.4` OCI images (`docker.io/library/golang@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea` for `x86_64` and `docker.io/library/golang@sha256:8d18482ddade3123e2288535ea760ac7027541b54b3e655802327607306f5da9` for `aarch64`) without building any image on the host, and can optionally generate a Go dependency mirror profile for `https://proxy.golang.org/` with separate `sumdb` origin `https://sum.golang.org/` (`sandbox-ref-38` or later).
 
 ## Architecture status
 
 | Target Linux architecture | Recipe | Status |
 | --- | --- | --- |
 | `x86_64` (`amd64`) | `recipes/go.x86_64.json` | Reviewed and pinned (`go1.27.4`) |
-| `aarch64` (`arm64`) | *(not yet pinned)* | Pending reviewed ARM64 variant |
+| `aarch64` (`arm64`) | `recipes/go.aarch64.json` | Reviewed and pinned (`go1.27.4`) |
 
-`build.sh` and `build.ps1` auto-detect the host architecture (normalizing `amd64`/`x64` to `x86_64` and `arm64` to `aarch64`) and accept `--arch` / `-Arch`. When no reviewed recipe exists for the selected architecture (for example on Apple Silicon macOS before `recipes/go.aarch64.json` is added), both scripts exit nonzero before writing anything and list the available architectures.
+`build.sh` and `build.ps1` auto-detect the host architecture (normalizing `amd64`/`x64` to `x86_64` and `arm64` to `aarch64`) and accept `--arch` / `-Arch`. Unsupported architectures (such as `riscv64`) exit nonzero before writing anything and list `aarch64, x86_64` as available.
 
 ## Operators
 
@@ -129,7 +129,27 @@ If you recreate the Podman Machine, its toolchain and mirror libraries are remov
 
 ### macOS (Apple Silicon Podman Machine)
 
-`build.sh` runs on macOS and normalizes `arm64` to `aarch64`. Because only `recipes/go.x86_64.json` is currently pinned and reviewed, running `./build.sh` on Apple Silicon exits cleanly before writing anything and lists `x86_64` as available. Once a reviewed `recipes/go.aarch64.json` variant is added to `recipes/`, `./build.sh` will select it automatically without script changes.
+Both `x86_64` and `aarch64` are supported natively. On Apple Silicon Macs (`arm64`), `./build.sh` normalizes `arm64` to `aarch64` and installs `recipes/go.aarch64.json` without needing Podman on macOS.
+
+Prerequisites:
+- a running rootless `libkrun` Podman Machine configured with a sandbox wrapper (`--container-setup`; `sandbox-ref-47+` for the managed `~/.local/bin/<wrapper>` command on macOS, `sandbox-ref-48+` for SELinux `Enforcing` toolchain library support);
+- keep this checkout and `--recipe-dir` under your shared Mac home directory (`~/kits/go-toolchain`, `~/.config/go-toolchain`) outside every sandbox workspace (and outside its parent if worktree scope is enabled);
+- for `--container-mirror add`, every ancestor directory of `--recipe-dir` must belong to your user or `root` and must not be writable by group or others (`chmod 700 ~/.config` if needed);
+- network access to Docker Hub from the Podman Machine during registration (behind a TLS-intercepting proxy, enable host CA trust in `--container-setup`).
+
+From your Mac terminal:
+
+```bash
+git clone https://github.com/yarilc/go-toolchain.git ~/kits/go-toolchain
+cd ~/kits/go-toolchain
+./build.sh
+# Or with an operator-scoped Go mirror profile:
+./build.sh --module-prefix github.com/google/uuid --module-prefix golang.org/x/text
+```
+
+Then run the printed `cd ... && sandbox-container --container-toolchain add ...` (and optional `--container-mirror add` / `verify`) commands directly from the Mac terminal (never from `~`). The macOS launcher enters the Podman Machine at the shared `/Users/<user>/...` path, pulls the pinned `linux/arm64/v8` Go image into the guest's toolchain library, and verifies `go version` offline.
+
+If you recreate the Podman Machine, its toolchain and mirror libraries are removed: rerun `--container-setup`, then register `go` and (optionally) your Go mirror profile again.
 
 ## Using Go inside a sandbox session
 
