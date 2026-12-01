@@ -1,0 +1,40 @@
+{
+  "schema": 2,
+  "name": "go",
+  "version": "1.27.4",
+  "sources": [
+    {
+      "image": "docker.io/library/golang@sha256:8d18482ddade3123e2288535ea760ac7027541b54b3e655802327607306f5da9",
+      "path": "/usr/local/go"
+    }
+  ],
+  "path": [
+    "bin"
+  ],
+  "env": {
+    "GOTOOLCHAIN": {
+      "value": "local"
+    },
+    "GOTELEMETRY": {
+      "value": "off"
+    },
+    "GOCACHE": {
+      "value": "/tmp/go-build"
+    },
+    "GOPATH": {
+      "value": "/tmp/go"
+    }
+  },
+  "registries": [
+    "go"
+  ],
+  "notes": [
+    "go test and go run execute files from GOTMPDIR and /tmp is noexec: create a workspace directory and set GOTMPDIR to it, for example mkdir -p .gotmp && GOTMPDIR=$PWD/.gotmp go test ./...",
+    "In mirror or provider mode, download Go modules by adding an operator mirror profile (for example named go) with ecosystem go, approved module_prefixes, and sumdb https://sum.golang.org/ via --container-mirror add <file>; GOPROXY and GOSUMDB are then set automatically."
+  ],
+  "check": [
+    "go",
+    "version"
+  ],
+  "default": true
+}

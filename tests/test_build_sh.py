@@ -12,6 +12,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 BUILD_SH = ROOT / 'build.sh'
 X86_RECIPE = ROOT / 'recipes/go.x86_64.json'
+ARM64_RECIPE = ROOT / 'recipes/go.aarch64.json'
 MIRROR_TEMPLATE = ROOT / 'mirrors/go.template.json'
 
 
@@ -69,6 +70,16 @@ class RecipeAndTemplateTests(unittest.TestCase):
         })
         self.assertTrue(any('GOTMPDIR' in note for note in recipe['notes']))
         self.assertTrue(any('--container-mirror' in note for note in recipe['notes']))
+
+    def test_aarch64_recipe_is_pinned_schema_2(self):
+        x86 = json.loads(X86_RECIPE.read_text(encoding='utf-8'))
+        arm = json.loads(ARM64_RECIPE.read_text(encoding='utf-8'))
+        self.assertEqual(arm['sources'], [{
+            'image': 'docker.io/library/golang@sha256:8d18482ddade3123e2288535ea760ac7027541b54b3e655802327607306f5da9',
+            'path': '/usr/local/go',
+        }])
+        for key in ('schema', 'name', 'version', 'path', 'env', 'registries', 'notes', 'check', 'default'):
+            self.assertEqual(arm[key], x86[key], f'mismatch in {key}')
 
     def test_mirror_template_uses_public_proxy_and_sumdb_without_wildcards(self):
         template = json.loads(MIRROR_TEMPLATE.read_text(encoding='utf-8'))
@@ -187,13 +198,25 @@ class BuildShTests(unittest.TestCase):
         self.assertEqual(recipe_file.read_bytes(), X86_RECIPE.read_bytes())
         self.assertEqual([p.name for p in out_dir.iterdir()], ['go-1.27.4.json'])
 
+    def test_aarch64_and_arm64_install_exact_aarch64_recipe(self):
+        work = self.require_trusted_work()
+        for arch_arg in ('aarch64', 'arm64'):
+            with self.subTest(arch=arch_arg):
+                out_dir = work / f'out-{arch_arg}'
+                result = self.run_build('--arch', arch_arg, '--recipe-dir', str(out_dir), env=self.base_env(work))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                recipe_file = out_dir / 'go-1.27.4.json'
+                self.assertEqual(recipe_file.read_bytes(), ARM64_RECIPE.read_bytes())
+                self.assertIn('(aarch64;', result.stdout)
+
     def test_unsupported_architecture_fails_without_writing(self):
         work = self.require_trusted_work()
         out_dir = work / 'arch-out'
-        for bad_arch in ('aarch64', 'arm64', 'riscv64'):
+        for bad_arch in ('riscv64', 'ppc64le'):
             with self.subTest(arch=bad_arch):
                 result = self.run_build('--arch', bad_arch, '--recipe-dir', str(out_dir), env=self.base_env(work))
                 self.assertNotEqual(result.returncode, 0)
+                self.assertIn('aarch64', result.stderr)
                 self.assertIn('x86_64', result.stderr)
                 self.assertFalse(out_dir.exists())
 
@@ -459,6 +482,8 @@ class ReadmeTests(unittest.TestCase):
             'Windows (Podman Machine)',
             'macOS (Apple Silicon Podman Machine)',
             'recipes/go.x86_64.json',
+            'recipes/go.aarch64.json',
+            '8d18482ddade3123e2288535ea760ac7027541b54b3e655802327607306f5da9',
             'aarch64',
             './build.sh',
             '.\\build.ps1',
