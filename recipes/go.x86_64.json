@@ -30,7 +30,7 @@
   ],
   "notes": [
     "go test and go run execute files from GOTMPDIR and /tmp is noexec: create a workspace directory and set GOTMPDIR to it, for example mkdir -p .gotmp && GOTMPDIR=$PWD/.gotmp go test ./...",
-    "In mirror or provider mode, download Go modules by adding an operator mirror profile (for example named go) with ecosystem go, approved module_prefixes, and sumdb https://sum.golang.org/ via --container-mirror add <file>; GOPROXY and GOSUMDB are then set automatically."
+    "In mirror or provider mode, download Go modules by adding an operator mirror profile (for example named go) with ecosystem go, approved module_prefixes, and sumdb https://sum.golang.org/ via --hull-mirror add <file>; GOPROXY and GOSUMDB are then set automatically."
   ],
   "check": [
     "go",

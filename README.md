@@ -1,8 +1,8 @@
 # go-toolchain
 
-A zero-build Go `1.27.4` dual-architecture (`x86_64` and `aarch64`) toolchain kit and optional operator-scoped Go dependency mirror profile for the sandbox toolchain and mirror libraries (`sandbox-container` and its sibling wrappers).
+A zero-build Go `1.27.4` dual-architecture (`x86_64` and `aarch64`) toolchain kit and optional operator-scoped Go dependency mirror profile for the sandbox toolchain and mirror libraries (`hull-core` and its sibling wrappers).
 
-Both recipes extract `/usr/local/go` from digest-pinned official Go `1.27.4` OCI images (`docker.io/library/golang@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea` for `x86_64` and `docker.io/library/golang@sha256:8d18482ddade3123e2288535ea760ac7027541b54b3e655802327607306f5da9` for `aarch64`) without building any image on the host, and can optionally generate a Go dependency mirror profile for `https://proxy.golang.org/` with separate `sumdb` origin `https://sum.golang.org/` (`sandbox-ref-38` or later).
+Both recipes extract `/usr/local/go` from digest-pinned official Go `1.27.4` OCI images (`docker.io/library/golang@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea` for `x86_64` and `docker.io/library/golang@sha256:8d18482ddade3123e2288535ea760ac7027541b54b3e655802327607306f5da9` for `aarch64`) without building any image on the host, and can optionally generate a Go dependency mirror profile for `https://proxy.golang.org/` with separate `sumdb` origin `https://sum.golang.org/` (`hull-ref-1` or later).
 
 ## Architecture status
 
@@ -15,14 +15,14 @@ Both recipes extract `/usr/local/go` from digest-pinned official Go `1.27.4` OCI
 
 ## Operators
 
-Every sandbox wrapper (`sandbox-container`, `claude-container`, `codex-container`, `opencode-container`, `pi-container`, or `antigravity-container`) shares one host toolchain library (`~/.local/share/sandbox-toolchains`) and one host mirror library (`~/.local/share/sandbox-mirrors`).
+Every sandbox wrapper (`hull-core`, `hull-amber`, `hull-jade`, `hull-slate`, `hull-quartz`, or `hull-cobalt`) shares one host toolchain library (`~/.local/share/hull-toolchains`) and one host mirror library (`~/.local/share/hull-mirrors`).
 
 `build.sh` (Linux, standalone WSL2, macOS) and `build.ps1` (Windows PowerShell 5.1 and 7) install the kit's recipe outside every session-writable workspace and never mutate either sandbox library directly. **Toolchain registration and mirror registration are separate operator decisions:**
 
-1. `--container-toolchain add <recipe>` installs the Go binaries offline (pulling only the digest-pinned `golang` image on demand).
-2. `--container-mirror add <mirror-profile>` *(optional)* approves outbound read-only Go module downloads in `mirror` or `provider` sessions for the exact `module_prefixes` you specify.
+1. `--hull-toolchain add <recipe>` installs the Go binaries offline (pulling only the digest-pinned `golang` image on demand).
+2. `--hull-mirror add <mirror-profile>` *(optional)* approves outbound read-only Go module downloads in `mirror` or `provider` sessions for the exact `module_prefixes` you specify.
 
-**Keep this kit and its output directory outside every sandbox workspace, and do not run `add` from your home directory (`~`).** Both `--container-toolchain add` and `--container-mirror add` refuse files inside the directory they run from (or inside its parent when setup saved the worktree scope). Always run the registration commands as printed by `build.sh` or `build.ps1`.
+**Keep this kit and its output directory outside every sandbox workspace, and do not run `add` from your home directory (`~`).** Both `--hull-toolchain add` and `--hull-mirror add` refuse files inside the directory they run from (or inside its parent when setup saved the worktree scope). Always run the registration commands as printed by `build.sh` or `build.ps1`.
 
 ### Linux and WSL2
 
@@ -33,11 +33,11 @@ Prerequisites:
   ```bash
   podman info --format '{{.Host.Security.Rootless}}'   # must print: true
   ```
-- a configured sandbox wrapper (`--container-setup`); Go mirror profiles with separate `sumdb` require `sandbox-ref-38` or later;
+- a configured sandbox wrapper (`--hull-setup`); Go mirror profiles with separate `sumdb` require `hull-ref-1` or later;
 - Python 3 (also required by the sandbox wrappers);
 - on standalone WSL2, keep this checkout and the recipe directory on the native WSL2 Linux filesystem (`~/...`, `~/.config/...`) rather than under `/mnt/c` (`drvfs`);
-- network access to Docker Hub during toolchain registration only (behind a TLS-intercepting proxy, enable host CA trust in `--container-setup`);
-- for `--container-mirror add`, every ancestor directory of `--recipe-dir` must belong to your user or `root` and must not be writable by group or others (`chmod 700 ~/.config` if your distribution created `~/.config` with `0775`).
+- network access to Docker Hub during toolchain registration only (behind a TLS-intercepting proxy, enable host CA trust in `--hull-setup`);
+- for `--hull-mirror add`, every ancestor directory of `--recipe-dir` must belong to your user or `root` and must not be writable by group or others (`chmod 700 ~/.config` if your distribution created `~/.config` with `0775`).
 
 Install the Go recipe (offline use only):
 
@@ -47,7 +47,7 @@ cd ~/kits/go-toolchain
 ./build.sh
 ```
 
-Install the Go recipe **and** generate an operator-scoped Go mirror profile (`sandbox-ref-38+`):
+Install the Go recipe **and** generate an operator-scoped Go mirror profile (`hull-ref-1+`):
 
 ```bash
 cd ~/kits/go-toolchain
@@ -58,7 +58,7 @@ Useful options for `build.sh`:
 - `--arch x86_64|aarch64`: override architecture auto-detection.
 - `--recipe-dir DIR`: write files to another private directory outside the kit (default: `${XDG_CONFIG_HOME:-$HOME/.config}/go-toolchain`, created with mode `0700`).
 - `--module-prefix PREFIX`: repeatable approved Go module prefix (no wildcards; must use a lowercase DNS hostname). Without this flag, no mirror profile is written.
-- `--probe-path PATH`: optional Go proxy path for `--container-mirror verify`, needed when your first `--module-prefix` is an organization prefix rather than a full module (for example `--module-prefix github.com/google --probe-path github.com/google/uuid/@v/list`).
+- `--probe-path PATH`: optional Go proxy path for `--hull-mirror verify`, needed when your first `--module-prefix` is an organization prefix rather than a full module (for example `--module-prefix github.com/google --probe-path github.com/google/uuid/@v/list`).
 - `--mirror-name NAME`: profile name (default `go`, matching `"registries": ["go"]` in the Go toolchain recipe).
 - `--mirror-default`: set `"default": true` on the generated mirror profile (default `false`; when named `go`, the default `go` toolchain selects it automatically in `mirror` and `provider` sessions).
 - `--no-register-hint`: omit installed paths and registration commands from stdout.
@@ -66,25 +66,25 @@ Useful options for `build.sh`:
 With the clone in `~/kits/go-toolchain`, `build.sh` prints separate registration commands:
 
 ```bash
-cd /home/me/kits/go-toolchain && sandbox-container --container-toolchain add /home/me/.config/go-toolchain/go-1.27.4.json
+cd /home/me/kits/go-toolchain && hull-core --hull-toolchain add /home/me/.config/go-toolchain/go-1.27.4.json
 
 # Optional (only when --module-prefix was passed, for mirror or provider mode):
-cd /home/me/kits/go-toolchain && sandbox-container --container-mirror add /home/me/.config/go-toolchain/go-mirror-1.json
-sandbox-container --container-mirror verify go
+cd /home/me/kits/go-toolchain && hull-core --hull-mirror add /home/me/.config/go-toolchain/go-mirror-1.json
+hull-core --hull-mirror verify go
 ```
 
-Any wrapper works in place of `sandbox-container`. If the kit is cloned directly inside `~` (`~/go-toolchain`), `build.sh` automatically prints `cd ~/go-toolchain/tests && ...` so `add` passes the writable-mount check even with worktree scope enabled.
+Any wrapper works in place of `hull-core`. If the kit is cloned directly inside `~` (`~/go-toolchain`), `build.sh` automatically prints `cd ~/go-toolchain/tests && ...` so `add` passes the writable-mount check even with worktree scope enabled.
 
 Managing the installed toolchain and mirror profile:
 
 ```bash
-sandbox-container --container-toolchain list
-sandbox-container --container-toolchain verify go
-sandbox-container --container-toolchain remove go
+hull-core --hull-toolchain list
+hull-core --hull-toolchain verify go
+hull-core --hull-toolchain remove go
 
-sandbox-container --container-mirror list
-sandbox-container --container-mirror verify go
-sandbox-container --container-mirror remove go
+hull-core --hull-mirror list
+hull-core --hull-mirror verify go
+hull-core --hull-mirror remove go
 ```
 
 ### Windows (Podman Machine)
@@ -92,7 +92,7 @@ sandbox-container --container-mirror remove go
 Use this workflow from Windows PowerShell when the sandbox runs in Podman Desktop's WSL-backed Podman Machine. If you run rootless Podman and a Linux wrapper natively inside a standalone WSL2 distribution instead, follow [Linux and WSL2](#linux-and-wsl2).
 
 Prerequisites:
-- a running rootless Podman Machine with the WSL provider and a configured sandbox wrapper (`--container-install` / `--container-setup`; `sandbox-ref-38+` for Go `sumdb` mirrors);
+- a running rootless Podman Machine with the WSL provider and a configured sandbox wrapper (`--hull-install` / `--hull-setup`; `hull-ref-1+` for Go `sumdb` mirrors);
 - Windows PowerShell 5.1 or PowerShell 7 allowing local scripts (for example `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`);
 - this checkout and the recipe directory on a local Windows drive letter (`C:\...`; UNC shares are rejected);
 - network access to Docker Hub from the machine during registration (behind a TLS-intercepting proxy, run `podman machine stop`, `podman machine set --import-native-ca`, `podman machine start` once).
@@ -115,27 +115,27 @@ Or with an operator-scoped Go mirror profile:
 
 ```powershell
 Set-Location -LiteralPath 'C:\Kits\go-toolchain'
-sandbox-container --container-toolchain add 'C:\Users\me\AppData\Local\go-toolchain\go-1.27.4.json'
+hull-core --hull-toolchain add 'C:\Users\me\AppData\Local\go-toolchain\go-1.27.4.json'
 
 # Optional (only when -ModulePrefix was passed):
 Set-Location -LiteralPath 'C:\Kits\go-toolchain'
-sandbox-container --container-mirror add 'C:\Users\me\AppData\Local\go-toolchain\go-mirror-1.json'
-sandbox-container --container-mirror verify 'go'
+hull-core --hull-mirror add 'C:\Users\me\AppData\Local\go-toolchain\go-mirror-1.json'
+hull-core --hull-mirror verify 'go'
 ```
 
-Run the commands as printed with any sandbox wrapper (`sandbox-container`, `claude-container`, `codex-container`, etc.), never from your home folder (`C:\Users\me`).
+Run the commands as printed with any sandbox wrapper (`hull-core`, `hull-amber`, `hull-jade`, etc.), never from your home folder (`C:\Users\me`).
 
-If you recreate the Podman Machine, its toolchain and mirror libraries are removed: rerun `--container-install` / `--container-setup`, then register the recipe and (optionally) mirror profile again.
+If you recreate the Podman Machine, its toolchain and mirror libraries are removed: rerun `--hull-install` / `--hull-setup`, then register the recipe and (optionally) mirror profile again.
 
 ### macOS (Apple Silicon Podman Machine)
 
 Both `x86_64` and `aarch64` are supported natively. On Apple Silicon Macs (`arm64`), `./build.sh` normalizes `arm64` to `aarch64` and installs `recipes/go.aarch64.json` without needing Podman on macOS.
 
 Prerequisites:
-- a running rootless `libkrun` Podman Machine configured with a sandbox wrapper (`--container-setup`; `sandbox-ref-47+` for the managed `~/.local/bin/<wrapper>` command on macOS, `sandbox-ref-48+` for SELinux `Enforcing` toolchain library support);
+- a running rootless `libkrun` Podman Machine configured with a sandbox wrapper (`--hull-setup`; `hull-ref-1+` for the managed `~/.local/bin/<wrapper>` command on macOS, `hull-ref-1+` for SELinux `Enforcing` toolchain library support);
 - keep this checkout and `--recipe-dir` under your shared Mac home directory (`~/kits/go-toolchain`, `~/.config/go-toolchain`) outside every sandbox workspace (and outside its parent if worktree scope is enabled);
-- for `--container-mirror add`, every ancestor directory of `--recipe-dir` must belong to your user or `root` and must not be writable by group or others (`chmod 700 ~/.config` if needed);
-- network access to Docker Hub from the Podman Machine during registration (behind a TLS-intercepting proxy, enable host CA trust in `--container-setup`).
+- for `--hull-mirror add`, every ancestor directory of `--recipe-dir` must belong to your user or `root` and must not be writable by group or others (`chmod 700 ~/.config` if needed);
+- network access to Docker Hub from the Podman Machine during registration (behind a TLS-intercepting proxy, enable host CA trust in `--hull-setup`).
 
 From your Mac terminal:
 
@@ -147,9 +147,9 @@ cd ~/kits/go-toolchain
 ./build.sh --module-prefix github.com/google/uuid --module-prefix golang.org/x/text
 ```
 
-Then run the printed `cd ... && sandbox-container --container-toolchain add ...` (and optional `--container-mirror add` / `verify`) commands directly from the Mac terminal (never from `~`). The macOS launcher enters the Podman Machine at the shared `/Users/<user>/...` path, pulls the pinned `linux/arm64/v8` Go image into the guest's toolchain library, and verifies `go version` offline.
+Then run the printed `cd ... && hull-core --hull-toolchain add ...` (and optional `--hull-mirror add` / `verify`) commands directly from the Mac terminal (never from `~`). The macOS launcher enters the Podman Machine at the shared `/Users/<user>/...` path, pulls the pinned `linux/arm64/v8` Go image into the guest's toolchain library, and verifies `go version` offline.
 
-If you recreate the Podman Machine, its toolchain and mirror libraries are removed: rerun `--container-setup`, then register `go` and (optionally) your Go mirror profile again.
+If you recreate the Podman Machine, its toolchain and mirror libraries are removed: rerun `--hull-setup`, then register `go` and (optionally) your Go mirror profile again.
 
 ## Using Go inside a sandbox session
 
@@ -171,9 +171,9 @@ Environment variables configured by the recipe:
 mkdir -p .gotmp && GOTMPDIR="$PWD/.gotmp" go test ./...
 ```
 
-**Dependency downloads in `mirror` or `provider` mode (`sandbox-ref-38+`):**
+**Dependency downloads in `mirror` or `provider` mode (`hull-ref-1+`):**
 - The recipe declares `"registries": ["go"]`. When you register an operator Go mirror profile named `go` (generated via `--module-prefix` / `-ModulePrefix` or adapted from [mirrors/go.template.json](mirrors/go.template.json)), new `mirror` and `provider` sessions automatically set `GOPROXY` to the local mirror and keep `GOSUMDB=sum.golang.org` intact.
-- If you name your mirror profile something other than `go` (for example `--mirror-name go-public`), either pass `--mirror-default` or list it in your project's `.sandbox-mirrors.json`.
+- If you name your mirror profile something other than `go` (for example `--mirror-name go-public`), either pass `--mirror-default` or list it in your project's `.hull-mirrors.json`.
 - For private LAN Go proxies (such as Athens or Artifactory), adapt [mirrors/go.template.json](mirrors/go.template.json) with your HTTPS `base_url`, optional LAN `addresses`, and approved `module_prefixes`.
 
 ## Verification and smoke tests
@@ -212,5 +212,5 @@ pwsh -NoProfile -File tests\build_ps1_tests.ps1
 
 ## Upgrading and rolling back
 
-- **Upgrading:** update this repository (`git pull`), rerun `./build.sh` or `.\build.ps1` (with your `--module-prefix` flags if using a mirror), and run the printed `--container-toolchain add` (and optionally `--container-mirror add`) commands. The new version replaces `go` atomically.
-- **Rolling back:** register the previous `go-<old-version>.json` file again with `--container-toolchain add`.
+- **Upgrading:** update this repository (`git pull`), rerun `./build.sh` or `.\build.ps1` (with your `--module-prefix` flags if using a mirror), and run the printed `--hull-toolchain add` (and optionally `--hull-mirror add`) commands. The new version replaces `go` atomically.
+- **Rolling back:** register the previous `go-<old-version>.json` file again with `--hull-toolchain add`.

@@ -6,7 +6,7 @@ optionally an operator-scoped Go dependency mirror profile outside the kit
 
 .DESCRIPTION
 Nothing is built: the recipe pins the official Go OCI image by digest, and
---container-toolchain add pulls and extracts /usr/local/go on demand. The script
+--hull-toolchain add pulls and extracts /usr/local/go on demand. The script
 copies the architecture-matched recipe byte for byte to the output directory and
 optionally writes a validated Go mirror profile (proxy.golang.org + sumdb
 sum.golang.org) when -ModulePrefix is supplied. It needs neither podman.exe nor
@@ -29,7 +29,7 @@ One or more approved Go module prefixes for a generated Go mirror profile
 (for example: -ModulePrefix github.com/google/uuid,golang.org/x/text).
 
 .PARAMETER ProbePath
-Optional Go proxy index path for --container-mirror verify (useful with
+Optional Go proxy index path for --hull-mirror verify (useful with
 organization-level prefixes, for example github.com/google/uuid/@v/list).
 
 .PARAMETER MirrorName
@@ -59,7 +59,7 @@ $Name = 'go'
 $MirrorRevision = '1'
 $MaxPrefixes = 64
 $MaxProfileBytes = 65536
-$Wrappers = 'sandbox-container, claude-container, codex-container, opencode-container, pi-container or antigravity-container'
+$Wrappers = 'hull-core, hull-amber, hull-jade, hull-slate, hull-quartz or hull-cobalt'
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
 function Exit-Build([string]$Message) {
@@ -366,14 +366,14 @@ if (-not $NoRegisterHint.IsPresent) {
     Write-Output ('Register the toolchain from PowerShell with any sandbox wrapper (' + $Wrappers + '), for example:')
     Write-Output ''
     Write-Output ("  Set-Location -LiteralPath '" + $quotedDir + "'")
-    Write-Output ("  sandbox-container --container-toolchain add '" + $recipe.Replace("'", "''") + "'")
+    Write-Output ("  hull-core --hull-toolchain add '" + $recipe.Replace("'", "''") + "'")
     if ($null -ne $mirrorProfile) {
         Write-Output ''
-        Write-Output 'Optionally register and verify the Go mirror profile (for mirror or provider mode, sandbox-ref-38+):'
+        Write-Output 'Optionally register and verify the Go mirror profile (for mirror or provider mode, hull-ref-1+):'
         Write-Output ''
         Write-Output ("  Set-Location -LiteralPath '" + $quotedDir + "'")
-        Write-Output ("  sandbox-container --container-mirror add '" + $mirrorProfile.Replace("'", "''") + "'")
-        Write-Output ("  sandbox-container --container-mirror verify '" + $MirrorName.Replace("'", "''") + "'")
+        Write-Output ("  hull-core --hull-mirror add '" + $mirrorProfile.Replace("'", "''") + "'")
+        Write-Output ("  hull-core --hull-mirror verify '" + $MirrorName.Replace("'", "''") + "'")
     } else {
         Write-Output ''
         Write-Output 'No Go mirror profile was generated (Go requires explicit operator-approved module_prefixes).'

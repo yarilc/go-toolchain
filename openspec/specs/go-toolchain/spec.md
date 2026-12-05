@@ -18,7 +18,7 @@ The project SHALL publish schema 2 relocatable toolchain recipes named `go` unde
 - **THEN** it conforms to sandbox toolchain schema 2, references the verified `linux/arm64/v8` manifest `docker.io/library/golang@sha256:8d18482ddade3123e2288535ea760ac7027541b54b3e655802327607306f5da9` path `/usr/local/go`, declares `registries: ["go"]`, and keeps the same version, environment, notes, and offline check as `recipes/go.x86_64.json`
 
 #### Scenario: Register with any shared wrapper
-- **WHEN** an operator runs the printed `--container-toolchain add <recipe>` command with any sandbox wrapper on native Linux, standalone WSL2, Windows Podman Machine, or Apple Silicon macOS
+- **WHEN** an operator runs the printed `--hull-toolchain add <recipe>` command with any sandbox wrapper on native Linux, standalone WSL2, Windows Podman Machine, or Apple Silicon macOS
 - **THEN** `/toolchains/go` is installed into the shared toolchain library, verified offline against the wrapper's runtime image, and listed in `/toolchains/toolchains.md`
 
 ### Requirement: Install the recipe outside the kit
@@ -57,7 +57,7 @@ The project SHALL ship a template (`mirrors/go.template.json`) without wildcard 
 
 #### Scenario: Organization prefix with explicit probe path
 - **WHEN** an operator passes `--module-prefix github.com/google --probe-path github.com/google/uuid/@v/list`
-- **THEN** the generated mirror profile includes `"probe_path": "github.com/google/uuid/@v/list"` so `--container-mirror verify` probes a real module index
+- **THEN** the generated mirror profile includes `"probe_path": "github.com/google/uuid/@v/list"` so `--hull-mirror verify` probes a real module index
 
 #### Scenario: No module prefixes supplied
 - **WHEN** an operator runs `build.sh` or `build.ps1` without `--module-prefix`/`-ModulePrefix`
@@ -68,26 +68,26 @@ The project SHALL ship a template (`mirrors/go.template.json`) without wildcard 
 - **THEN** the script exits nonzero before writing any file and reports the invalid input
 
 ### Requirement: Print separate registration commands accepted by the wrappers
-Unless `--no-register-hint`/`-NoRegisterHint` is given, each script SHALL print the recipe path and a shell-quoted `sandbox-container --container-toolchain add <recipe>` command from the kit directory (or `tests/` when the kit's parent contains the output directory). When a mirror profile was generated, it SHALL also print separate optional `--container-mirror add <profile>` and `verify <name>` commands. Neither script SHALL mutate sandbox libraries.
+Unless `--no-register-hint`/`-NoRegisterHint` is given, each script SHALL print the recipe path and a shell-quoted `hull-core --hull-toolchain add <recipe>` command from the kit directory (or `tests/` when the kit's parent contains the output directory). When a mirror profile was generated, it SHALL also print separate optional `--hull-mirror add <profile>` and `verify <name>` commands. Neither script SHALL mutate sandbox libraries.
 
 #### Scenario: Printed commands on Linux or WSL2
 - **WHEN** `./build.sh --module-prefix github.com/google/uuid` succeeds with the kit at `~/kits/go-toolchain`
-- **THEN** it prints `cd <kit> && sandbox-container --container-toolchain add <recipe>` and separately prints `cd <kit> && sandbox-container --container-mirror add <mirror-profile>` and `sandbox-container --container-mirror verify go`, with all paths absolute and shell-quoted
+- **THEN** it prints `cd <kit> && hull-core --hull-toolchain add <recipe>` and separately prints `cd <kit> && hull-core --hull-mirror add <mirror-profile>` and `hull-core --hull-mirror verify go`, with all paths absolute and shell-quoted
 
 #### Scenario: Kit cloned directly in the home directory
 - **WHEN** the kit's parent directory contains the output directory (for example `~/go-toolchain` or `C:\Users\me\go-toolchain` with the default recipe directory)
-- **THEN** every printed registration command enters the kit's `tests` directory so both `--container-toolchain add` and `--container-mirror add` pass the wrappers' writable-mount check even with worktree scope enabled
+- **THEN** every printed registration command enters the kit's `tests` directory so both `--hull-toolchain add` and `--hull-mirror add` pass the wrappers' writable-mount check even with worktree scope enabled
 
 #### Scenario: Printed commands on Windows
 - **WHEN** `.\build.ps1 -ModulePrefix github.com/google/uuid` succeeds
-- **THEN** it prints PowerShell commands using `Set-Location -LiteralPath '...'` and single-quoted Windows paths (with apostrophes doubled) for `--container-toolchain add` and separately for optional `--container-mirror add` and `--container-mirror verify`
+- **THEN** it prints PowerShell commands using `Set-Location -LiteralPath '...'` and single-quoted Windows paths (with apostrophes doubled) for `--hull-toolchain add` and separately for optional `--hull-mirror add` and `--hull-mirror verify`
 
 #### Scenario: Registration hint suppressed or script failed
 - **WHEN** `--no-register-hint`/`-NoRegisterHint` is passed or either script exits nonzero
 - **THEN** no registration command is printed
 
 ### Requirement: Document operator workflows across host platforms
-`README.md` SHALL cover native Linux, standalone WSL2, Windows Podman Machine, and Apple Silicon macOS Podman Machine. It SHALL document prerequisites, `build.sh` and `build.ps1`, separate toolchain and mirror registration commands (never advising `add` from `~`), library management (`list`, `verify`, `remove`), workspace `GOTMPDIR` for `go test`/`go run`, Go mirror setup (`sandbox-ref-38+`), and smoke tests.
+`README.md` SHALL cover native Linux, standalone WSL2, Windows Podman Machine, and Apple Silicon macOS Podman Machine. It SHALL document prerequisites, `build.sh` and `build.ps1`, separate toolchain and mirror registration commands (never advising `add` from `~`), library management (`list`, `verify`, `remove`), workspace `GOTMPDIR` for `go test`/`go run`, Go mirror setup (`hull-ref-1+`), and smoke tests.
 
 #### Scenario: Operator follows README on Linux, WSL2, or Windows
 - **WHEN** an operator follows `README.md` for their host platform
@@ -95,7 +95,7 @@ Unless `--no-register-hint`/`-NoRegisterHint` is given, each script SHALL print 
 
 #### Scenario: Operator checks macOS Apple Silicon status
 - **WHEN** an operator reads the macOS section of `README.md`
-- **THEN** it documents `recipes/go.aarch64.json` as reviewed and pinned, explains that `./build.sh` normalizes `arm64` to `aarch64` natively from the Mac terminal, and shows running the printed `sandbox-container --container-toolchain add` and optional `--container-mirror add`/`verify` commands directly from the Mac terminal against a shared checkout under `$HOME`
+- **THEN** it documents `recipes/go.aarch64.json` as reviewed and pinned, explains that `./build.sh` normalizes `arm64` to `aarch64` natively from the Mac terminal, and shows running the printed `hull-core --hull-toolchain add` and optional `--hull-mirror add`/`verify` commands directly from the Mac terminal against a shared checkout under `$HOME`
 
 ### Requirement: Verify Go offline and with a dependency mirror in a session
 The project SHALL provide LF-encoded `tests/smoke-go.sh` and `tests/smoke-go-mirror.sh`. `tests/smoke-go.sh` SHALL verify `/toolchains/go/env.sh`, the pinned `go version`, configured Go variables, and offline `go test`/`go build` with a workspace `GOTMPDIR`, cleaning up on exit. `tests/smoke-go-mirror.sh` SHALL verify `GOPROXY` and non-`off` `GOSUMDB`, approved `go get`, and unapproved module denial in a mirror-enabled session.
