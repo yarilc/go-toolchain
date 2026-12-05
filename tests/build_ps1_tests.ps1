@@ -14,8 +14,8 @@ $arm64Recipe = Join-Path (Join-Path $kit 'recipes') 'go.aarch64.json'
 $onWindows = ([IO.Path]::DirectorySeparatorChar -eq '\')
 $tempRoot = if ($env:GO_TOOLCHAIN_TEST_TMPDIR) {
     $env:GO_TOOLCHAIN_TEST_TMPDIR
-} elseif ($env:SANDBOX_TEST_TMPDIR) {
-    $env:SANDBOX_TEST_TMPDIR
+} elseif ($env:HULL_TEST_TMPDIR) {
+    $env:HULL_TEST_TMPDIR
 } else {
     [IO.Path]::GetTempPath()
 }
@@ -116,8 +116,8 @@ Invoke-TestCase 'Default install writes exact recipe and hints -ModulePrefix' {
     Confirm-ByteEqual ([IO.File]::ReadAllBytes($recipe)) $expectedRecipeBytes 'recipe bytes differ'
     $files = @(Get-ChildItem -LiteralPath $outDir -Force | ForEach-Object { $_.Name })
     Confirm-Condition (($files.Count -eq 1) -and ($files[0] -eq 'go-1.27.4.json')) ('unexpected files: ' + ($files -join ', '))
-    Confirm-Condition ($r.Stdout.Contains('sandbox-container --container-toolchain add')) 'missing toolchain add hint'
-    Confirm-Condition (-not $r.Stdout.Contains('--container-mirror add')) 'unexpected mirror add hint'
+    Confirm-Condition ($r.Stdout.Contains('hull-core --hull-toolchain add')) 'missing toolchain add hint'
+    Confirm-Condition (-not $r.Stdout.Contains('--hull-mirror add')) 'unexpected mirror add hint'
     Confirm-Condition ($r.Stdout.Contains('-ModulePrefix')) 'missing -ModulePrefix guidance'
 }
 
@@ -227,9 +227,9 @@ Invoke-TestCase 'Generate Go mirror profile with deduplication, ProbePath, LF, a
     Confirm-Condition ($up.sumdb.base_url -eq 'https://sum.golang.org/') 'bad sumdb'
     Confirm-Condition (($up.module_prefixes.Count -eq 2) -and ($up.module_prefixes[0] -eq 'github.com/google/uuid') -and ($up.module_prefixes[1] -eq 'golang.org/x/text')) 'bad deduplicated prefixes'
     Confirm-Condition ($up.probe_path -eq 'golang.org/x/text/@v/list') 'bad probe_path'
-    Confirm-Condition ($r.Stdout.Contains('sandbox-container --container-toolchain add')) 'missing toolchain add'
-    Confirm-Condition ($r.Stdout.Contains('sandbox-container --container-mirror add')) 'missing mirror add'
-    Confirm-Condition ($r.Stdout.Contains("sandbox-container --container-mirror verify 'go'")) 'missing mirror verify'
+    Confirm-Condition ($r.Stdout.Contains('hull-core --hull-toolchain add')) 'missing toolchain add'
+    Confirm-Condition ($r.Stdout.Contains('hull-core --hull-mirror add')) 'missing mirror add'
+    Confirm-Condition ($r.Stdout.Contains("hull-core --hull-mirror verify 'go'")) 'missing mirror verify'
 }
 
 Invoke-TestCase 'Custom -MirrorName, -MirrorDefault, and -NoRegisterHint' {
@@ -243,8 +243,8 @@ Invoke-TestCase 'Custom -MirrorName, -MirrorDefault, and -NoRegisterHint' {
     Confirm-Condition (Test-Path -LiteralPath $mirrorFile -PathType Leaf) 'custom mirror file missing'
     $parsed = [IO.File]::ReadAllText($mirrorFile) | ConvertFrom-Json
     Confirm-Condition (($parsed.name -eq 'go-public') -and ($parsed.default -eq $true)) 'custom fields mismatch'
-    Confirm-Condition (-not $r.Stdout.Contains('--container-toolchain add')) 'toolchain hint not suppressed'
-    Confirm-Condition (-not $r.Stdout.Contains('--container-mirror add')) 'mirror hint not suppressed'
+    Confirm-Condition (-not $r.Stdout.Contains('--hull-toolchain add')) 'toolchain hint not suppressed'
+    Confirm-Condition (-not $r.Stdout.Contains('--hull-mirror add')) 'mirror hint not suppressed'
 }
 
 Invoke-TestCase 'Mirror-only flags without -ModulePrefix fail before writing' {

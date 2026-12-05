@@ -2,7 +2,7 @@
 # Install the kit's sandbox Go toolchain recipe, go-<version>.json, and
 # optionally an operator-scoped Go dependency mirror profile outside the kit
 # (README.md, Operators: Linux, WSL2, and macOS). Nothing is built: the recipe
-# pins the official Go OCI image by digest, and --container-toolchain add pulls
+# pins the official Go OCI image by digest, and --hull-toolchain add pulls
 # and extracts /usr/local/go on demand.
 #
 # Usage: ./build.sh [OPTIONS]
@@ -13,7 +13,7 @@
 #                             (default: ${XDG_CONFIG_HOME:-$HOME/.config}/go-toolchain)
 #   --module-prefix PREFIX    approved Go module prefix for a generated Go mirror
 #                             profile (repeatable; e.g. github.com/google/uuid)
-#   --probe-path PATH         optional Go proxy probe path for --container-mirror
+#   --probe-path PATH         optional Go proxy probe path for --hull-mirror
 #                             verify (useful with organization-level prefixes,
 #                             e.g. github.com/google/uuid/@v/list)
 #   --mirror-name NAME        generated mirror profile name (default: go)
@@ -29,7 +29,7 @@ set -Eeuo pipefail
 
 NAME='go'
 MIRROR_REVISION='1'
-WRAPPERS='sandbox-container, claude-container, codex-container, opencode-container, pi-container or antigravity-container'
+WRAPPERS='hull-core, hull-amber, hull-jade, hull-slate, hull-quartz or hull-cobalt'
 
 die() { printf 'build.sh: %s\n' "$*" >&2; exit 1; }
 
@@ -188,7 +188,7 @@ def validate_probe_path(value, is_set):
 
 
 def check_trusted_dir(target):
-    """Mirror sandbox-container/setup/common.py:trusted() before creating or writing files."""
+    """Mirror hull-core/setup/common.py:trusted() before creating or writing files."""
     uid = os.getuid()
     resolved = target.resolve(strict=False)
     for candidate in (target, *target.parents, resolved, *resolved.parents):
@@ -211,7 +211,7 @@ def check_trusted_dir(target):
                 die(f'unsafe ancestor directory {candidate}: not owned by your user or root; choose another --recipe-dir')
             if info.st_mode & 0o022:
                 die(f'unsafe directory permissions on {candidate} ({oct(stat.S_IMODE(info.st_mode))}): '
-                    'sandbox --container-mirror requires ancestors not writable by group or others '
+                    'sandbox --hull-mirror requires ancestors not writable by group or others '
                     f'(fix with chmod 700 {shlex.quote(str(candidate))} or pass --recipe-dir)')
 
 
@@ -310,7 +310,7 @@ if kit_parent == Path('/') or is_same_or_inside(recipe_dir_abs, kit_parent) or i
     if not register_dir.is_dir():
         die(f'the kit has no tests directory ({register_dir}); clone the kit again')
 
-# Create missing directories privately (0700) so --container-mirror add trusted() succeeds.
+# Create missing directories privately (0700) so --hull-mirror add trusted() succeeds.
 old_umask = os.umask(0o077)
 try:
     recipe_dir_abs.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -337,11 +337,11 @@ if register_hint:
     if mirror_path is not None:
         print(f'Mirror profile: {mirror_path}')
     print(f'\nRegister the toolchain with any sandbox wrapper ({wrappers}), for example:\n')
-    print(f'  cd {shlex.quote(str(register_dir))} && sandbox-container --container-toolchain add {shlex.quote(str(recipe_path))}')
+    print(f'  cd {shlex.quote(str(register_dir))} && hull-core --hull-toolchain add {shlex.quote(str(recipe_path))}')
     if mirror_path is not None:
-        print('\nOptionally register and verify the Go mirror profile (for mirror or provider mode, sandbox-ref-38+):\n')
-        print(f'  cd {shlex.quote(str(register_dir))} && sandbox-container --container-mirror add {shlex.quote(str(mirror_path))}')
-        print(f'  sandbox-container --container-mirror verify {shlex.quote(mirror_name)}')
+        print('\nOptionally register and verify the Go mirror profile (for mirror or provider mode, hull-ref-1+):\n')
+        print(f'  cd {shlex.quote(str(register_dir))} && hull-core --hull-mirror add {shlex.quote(str(mirror_path))}')
+        print(f'  hull-core --hull-mirror verify {shlex.quote(mirror_name)}')
     else:
         print('\nNo Go mirror profile was generated (Go requires explicit operator-approved module_prefixes).')
         print('To generate one for mirror or provider mode, rerun with --module-prefix, for example:\n')

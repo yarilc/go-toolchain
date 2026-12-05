@@ -27,11 +27,11 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 project_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
-toolchains_root=${SANDBOX_TOOLCHAINS_MOUNT:-/toolchains}
+toolchains_root=${HULL_TOOLCHAINS_MOUNT:-/toolchains}
 env_file=$toolchains_root/go/env.sh
 
 if [[ ! -r "$env_file" ]]; then
-    fail "Go toolchain is unavailable ($env_file not found). Register go-<version>.json with --container-toolchain add on the host (see README.md)."
+    fail "Go toolchain is unavailable ($env_file not found). Register go-<version>.json with --hull-toolchain add on the host (see README.md)."
 fi
 
 arch_raw=$(uname -m)
