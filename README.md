@@ -123,6 +123,8 @@ hull-core --hull-mirror add 'C:\Users\me\AppData\Local\go-toolchain\go-mirror-1.
 hull-core --hull-mirror verify 'go'
 ```
 
+On Windows the build sets the read-only attribute on each toolchain recipe it publishes, because the sandbox sees DrvFS files without it as group- and world-writable and refuses them; run the printed `--hull-toolchain add` command as is, without changing attributes or permissions. A rebuild replaces a read-only recipe and leaves the new one read-only; if the build fails, an existing recipe keeps its attribute.
+
 Run the commands as printed with any sandbox wrapper (`hull-core`, `hull-amber`, `hull-jade`, etc.), never from your home folder (`C:\Users\me`).
 
 If you recreate the Podman Machine, its toolchain and mirror libraries are removed: rerun `--hull-install` / `--hull-setup`, then register the recipe and (optionally) mirror profile again.

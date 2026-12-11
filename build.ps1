@@ -214,20 +214,43 @@ function Format-MirrorProfileJson([string]$ProfileName, [string]$Revision, [bool
     return ($lines -join "`n") + "`n"
 }
 
-function Write-AtomicFile([string]$Directory, [string]$FileName, [byte[]]$Bytes) {
+function Write-AtomicFile([string]$Directory, [string]$FileName, [byte[]]$Bytes, [switch]$ReadOnly) {
     $target = Join-Path $Directory $FileName
     $staged = Join-Path $Directory ('.' + $FileName + '.' + [Guid]::NewGuid().ToString('N') + '.tmp')
+    # On Windows a recipe is published with the read-only attribute: the sandbox
+    # sees DrvFS files without it as group- and world-writable and refuses them.
+    $protect = $ReadOnly.IsPresent -and ([IO.Path]::DirectorySeparatorChar -eq '\')
+    $clearedReadOnly = $false
     try {
         [void][IO.Directory]::CreateDirectory($Directory)
         [IO.File]::WriteAllBytes($staged, $Bytes)
         if ([IO.File]::Exists($target)) {
+            if ($protect -and (([IO.File]::GetAttributes($target) -band [IO.FileAttributes]::ReadOnly) -ne 0)) {
+                # File.Replace cannot overwrite a read-only destination; clear it only
+                # for the publication step and restore it below if replacement fails.
+                [IO.File]::SetAttributes($target,
+                    [IO.FileAttributes]([IO.File]::GetAttributes($target) -band (-bnot [IO.FileAttributes]::ReadOnly)))
+                $clearedReadOnly = $true
+            }
             # [NullString]::Value: a plain $null would reach .NET as an empty backup path.
             [IO.File]::Replace($staged, $target, [NullString]::Value)
         } else {
             [IO.File]::Move($staged, $target)
         }
+        if ($protect) {
+            [IO.File]::SetAttributes($target,
+                [IO.FileAttributes]([IO.File]::GetAttributes($target) -bor [IO.FileAttributes]::ReadOnly))
+        }
     } catch {
         $reason = $_.Exception.Message
+        if ($clearedReadOnly -and [IO.File]::Exists($target)) {
+            try {
+                [IO.File]::SetAttributes($target,
+                    [IO.FileAttributes]([IO.File]::GetAttributes($target) -bor [IO.FileAttributes]::ReadOnly))
+            } catch {
+                $reason += '; could not restore the read-only attribute on ' + $target + ': ' + $_.Exception.Message
+            }
+        }
         Remove-Item -LiteralPath $staged -Force -ErrorAction SilentlyContinue
         Exit-Build ('cannot write ' + $target + ': ' + $reason)
     }
@@ -343,7 +366,7 @@ if (-not $kitParent -or (Test-Inside $recipePreview $kitParent)) {
     }
 }
 
-$recipe = Write-AtomicFile $RecipeDir $recipeFileName $recipeBytes
+$recipe = Write-AtomicFile $RecipeDir $recipeFileName $recipeBytes -ReadOnly
 $mirrorProfile = $null
 if ($null -ne $mirrorBytes) {
     $mirrorProfile = Write-AtomicFile $RecipeDir $mirrorFileName $mirrorBytes
