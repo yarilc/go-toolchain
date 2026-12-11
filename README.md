@@ -1,15 +1,15 @@
 # go-toolchain
 
-A zero-build Go `1.27.4` dual-architecture (`x86_64` and `aarch64`) toolchain kit and optional operator-scoped Go dependency mirror profile for the sandbox toolchain and mirror libraries (`hull-core` and its sibling wrappers).
+A zero-build Go `1.27.5` dual-architecture (`x86_64` and `aarch64`) toolchain kit and optional operator-scoped Go dependency mirror profile for the sandbox toolchain and mirror libraries (`hull-core` and its sibling wrappers).
 
-Both recipes extract `/usr/local/go` from digest-pinned official Go `1.27.4` OCI images (`docker.io/library/golang@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea` for `x86_64` and `docker.io/library/golang@sha256:8d18482ddade3123e2288535ea760ac7027541b54b3e655802327607306f5da9` for `aarch64`) without building any image on the host, and can optionally generate a Go dependency mirror profile for `https://proxy.golang.org/` with separate `sumdb` origin `https://sum.golang.org/` (`hull-ref-1` or later).
+Both recipes extract `/usr/local/go` from digest-pinned official Go `1.27.5` OCI images (`docker.io/library/golang@sha256:6db9523eb7ed8157357b9730693b4f860d7b087b22b3beda68c31f222a90f3c4` for `x86_64` and `docker.io/library/golang@sha256:415670ab4a30986227548917c70397d4197aaed50dd7d0e79a2bb29803b1ac1d` for `aarch64`) without building any image on the host, and can optionally generate a Go dependency mirror profile for `https://proxy.golang.org/` with separate `sumdb` origin `https://sum.golang.org/` (`hull-ref-1` or later).
 
 ## Architecture status
 
 | Target Linux architecture | Recipe | Status |
 | --- | --- | --- |
-| `x86_64` (`amd64`) | `recipes/go.x86_64.json` | Reviewed and pinned (`go1.27.4`) |
-| `aarch64` (`arm64`) | `recipes/go.aarch64.json` | Reviewed and pinned (`go1.27.4`) |
+| `x86_64` (`amd64`) | `recipes/go.x86_64.json` | Reviewed and pinned (`go1.27.5`) |
+| `aarch64` (`arm64`) | `recipes/go.aarch64.json` | Reviewed and pinned (`go1.27.5`) |
 
 `build.sh` and `build.ps1` auto-detect the host architecture (normalizing `amd64`/`x64` to `x86_64` and `arm64` to `aarch64`) and accept `--arch` / `-Arch`. Unsupported architectures (such as `riscv64`) exit nonzero before writing anything and list `aarch64, x86_64` as available.
 
@@ -66,7 +66,7 @@ Useful options for `build.sh`:
 With the clone in `~/kits/go-toolchain`, `build.sh` prints separate registration commands:
 
 ```bash
-cd /home/me/kits/go-toolchain && hull-core --hull-toolchain add /home/me/.config/go-toolchain/go-1.27.4.json
+cd /home/me/kits/go-toolchain && hull-core --hull-toolchain add /home/me/.config/go-toolchain/go-1.27.5.json
 
 # Optional (only when --module-prefix was passed, for mirror or provider mode):
 cd /home/me/kits/go-toolchain && hull-core --hull-mirror add /home/me/.config/go-toolchain/go-mirror-1.json
@@ -111,11 +111,11 @@ Or with an operator-scoped Go mirror profile:
 .\build.ps1 -ModulePrefix github.com/google/uuid,golang.org/x/text
 ```
 
-`build.ps1` does not call `podman.exe` or the Podman Machine. It writes `go-1.27.4.json` (and optionally `go-mirror-1.json` in UTF-8 without BOM) under `%LOCALAPPDATA%\go-toolchain` (override with `-RecipeDir`, on a local drive outside the kit) and prints separate PowerShell registration commands:
+`build.ps1` does not call `podman.exe` or the Podman Machine. It writes `go-1.27.5.json` (and optionally `go-mirror-1.json` in UTF-8 without BOM) under `%LOCALAPPDATA%\go-toolchain` (override with `-RecipeDir`, on a local drive outside the kit) and prints separate PowerShell registration commands:
 
 ```powershell
 Set-Location -LiteralPath 'C:\Kits\go-toolchain'
-hull-core --hull-toolchain add 'C:\Users\me\AppData\Local\go-toolchain\go-1.27.4.json'
+hull-core --hull-toolchain add 'C:\Users\me\AppData\Local\go-toolchain\go-1.27.5.json'
 
 # Optional (only when -ModulePrefix was passed):
 Set-Location -LiteralPath 'C:\Kits\go-toolchain'
@@ -183,7 +183,7 @@ mkdir -p .gotmp && GOTMPDIR="$PWD/.gotmp" go test ./...
 Run inside a sandbox session started from this checkout (or any writable project directory):
 
 ```bash
-# Offline session: verifies /toolchains/go/env.sh, go1.27.4, env vars, GOTMPDIR, go test and go build
+# Offline session: verifies /toolchains/go/env.sh, go1.27.5, env vars, GOTMPDIR, go test and go build
 bash tests/smoke-go.sh
 
 # Mirror or provider session (with a Go mirror profile approving github.com/google/uuid):

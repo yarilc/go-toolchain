@@ -53,13 +53,13 @@ class RecipeAndTemplateTests(unittest.TestCase):
         recipe = json.loads(X86_RECIPE.read_text(encoding='utf-8'))
         self.assertEqual(recipe['schema'], 2)
         self.assertEqual(recipe['name'], 'go')
-        self.assertEqual(recipe['version'], '1.27.4')
+        self.assertEqual(recipe['version'], '1.27.5')
         self.assertIs(recipe['default'], True)
         self.assertEqual(recipe['path'], ['bin'])
         self.assertEqual(recipe['check'], ['go', 'version'])
         self.assertEqual(recipe['registries'], ['go'])
         self.assertEqual(recipe['sources'], [{
-            'image': 'docker.io/library/golang@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea',
+            'image': 'docker.io/library/golang@sha256:6db9523eb7ed8157357b9730693b4f860d7b087b22b3beda68c31f222a90f3c4',
             'path': '/usr/local/go',
         }])
         self.assertEqual(recipe['env'], {
@@ -75,7 +75,7 @@ class RecipeAndTemplateTests(unittest.TestCase):
         x86 = json.loads(X86_RECIPE.read_text(encoding='utf-8'))
         arm = json.loads(ARM64_RECIPE.read_text(encoding='utf-8'))
         self.assertEqual(arm['sources'], [{
-            'image': 'docker.io/library/golang@sha256:8d18482ddade3123e2288535ea760ac7027541b54b3e655802327607306f5da9',
+            'image': 'docker.io/library/golang@sha256:415670ab4a30986227548917c70397d4197aaed50dd7d0e79a2bb29803b1ac1d',
             'path': '/usr/local/go',
         }])
         for key in ('schema', 'name', 'version', 'path', 'env', 'registries', 'notes', 'check', 'default'):
@@ -160,11 +160,11 @@ class BuildShTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
 
         out_dir = home / '.config/go-toolchain'
-        recipe_file = out_dir / 'go-1.27.4.json'
+        recipe_file = out_dir / 'go-1.27.5.json'
         self.assertTrue(out_dir.is_dir())
         self.assertEqual(stat.S_IMODE(out_dir.stat().st_mode), 0o700)
         self.assertEqual(recipe_file.read_bytes(), X86_RECIPE.read_bytes())
-        self.assertEqual([p.name for p in out_dir.iterdir()], ['go-1.27.4.json'])
+        self.assertEqual([p.name for p in out_dir.iterdir()], ['go-1.27.5.json'])
         self.assertIn('hull-core --hull-toolchain add', result.stdout)
         self.assertNotIn('--hull-mirror add', result.stdout)
         self.assertIn('--module-prefix', result.stdout)
@@ -179,24 +179,24 @@ class BuildShTests(unittest.TestCase):
         env['XDG_CONFIG_HOME'] = str(xdg)
         result = self.run_build('--arch', 'amd64', env=env)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertTrue((xdg / 'go-toolchain/go-1.27.4.json').is_file())
+        self.assertTrue((xdg / 'go-toolchain/go-1.27.5.json').is_file())
 
         spaced = work / "operator's recipes dir"
         result = self.run_build('--arch', 'x86_64', '--recipe-dir', str(spaced), env=env)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertTrue((spaced / 'go-1.27.4.json').is_file())
-        self.assertIn("operator'\"'\"'s recipes dir/go-1.27.4.json", result.stdout)
+        self.assertTrue((spaced / 'go-1.27.5.json').is_file())
+        self.assertIn("operator'\"'\"'s recipes dir/go-1.27.5.json", result.stdout)
 
     def test_atomic_reinstall_replaces_existing_recipe(self):
         work = self.require_trusted_work()
         out_dir = work / 'out'
         out_dir.mkdir(mode=0o700)
-        recipe_file = out_dir / 'go-1.27.4.json'
+        recipe_file = out_dir / 'go-1.27.5.json'
         recipe_file.write_text('{"stale": true}\n', encoding='utf-8')
         result = self.run_build('--arch', 'x86_64', '--recipe-dir', str(out_dir), env=self.base_env(work))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(recipe_file.read_bytes(), X86_RECIPE.read_bytes())
-        self.assertEqual([p.name for p in out_dir.iterdir()], ['go-1.27.4.json'])
+        self.assertEqual([p.name for p in out_dir.iterdir()], ['go-1.27.5.json'])
 
     def test_aarch64_and_arm64_install_exact_aarch64_recipe(self):
         work = self.require_trusted_work()
@@ -205,7 +205,7 @@ class BuildShTests(unittest.TestCase):
                 out_dir = work / f'out-{arch_arg}'
                 result = self.run_build('--arch', arch_arg, '--recipe-dir', str(out_dir), env=self.base_env(work))
                 self.assertEqual(result.returncode, 0, result.stderr)
-                recipe_file = out_dir / 'go-1.27.4.json'
+                recipe_file = out_dir / 'go-1.27.5.json'
                 self.assertEqual(recipe_file.read_bytes(), ARM64_RECIPE.read_bytes())
                 self.assertIn('(aarch64;', result.stdout)
 
@@ -418,7 +418,7 @@ class SmokeScriptTests(unittest.TestCase):
         toolchains = self.make_fake_toolchain(go_script=(
             '#!/bin/sh\n'
             'case "$1" in\n'
-            '  version) echo "go version go1.27.4 linux/amd64" ;;\n'
+            '  version) echo "go version go1.27.5 linux/amd64" ;;\n'
             '  test) [ -n "$GOTMPDIR" ] && [ -d "$GOTMPDIR" ] && exit 0 ;;\n'
             '  build) printf "#!/bin/sh\\necho go-smoke-ok\\n" > "$3" && chmod +x "$3" ;;\n'
             '  *) exit 1 ;;\n'
@@ -430,7 +430,7 @@ class SmokeScriptTests(unittest.TestCase):
         result = subprocess.run(['bash', str(ROOT / 'tests/smoke-go.sh')], cwd=str(workspace),
                                 env=env, capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('Go offline smoke test passed (go1.27.4).', result.stdout)
+        self.assertIn('Go offline smoke test passed (go1.27.5).', result.stdout)
         self.assertEqual(list(workspace.iterdir()), [])
 
     def test_smoke_go_mirror_checks_preconditions_and_negative_control(self):
@@ -483,7 +483,7 @@ class ReadmeTests(unittest.TestCase):
             'macOS (Apple Silicon Podman Machine)',
             'recipes/go.x86_64.json',
             'recipes/go.aarch64.json',
-            '8d18482ddade3123e2288535ea760ac7027541b54b3e655802327607306f5da9',
+            '415670ab4a30986227548917c70397d4197aaed50dd7d0e79a2bb29803b1ac1d',
             'aarch64',
             './build.sh',
             '.\\build.ps1',

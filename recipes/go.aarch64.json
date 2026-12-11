@@ -1,10 +1,10 @@
 {
   "schema": 2,
   "name": "go",
-  "version": "1.27.4",
+  "version": "1.27.5",
   "sources": [
     {
-      "image": "docker.io/library/golang@sha256:8d18482ddade3123e2288535ea760ac7027541b54b3e655802327607306f5da9",
+      "image": "docker.io/library/golang@sha256:415670ab4a30986227548917c70397d4197aaed50dd7d0e79a2bb29803b1ac1d",
       "path": "/usr/local/go"
     }
   ],

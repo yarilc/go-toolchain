@@ -111,11 +111,11 @@ Invoke-TestCase 'Default install writes exact recipe and hints -ModulePrefix' {
     $r = Invoke-BuildScript $buildScript '-Arch x86_64' @{ LOCALAPPDATA = $localAppData }
     Confirm-Condition ($r.Code -eq 0) ('exit ' + $r.Code + ': ' + $r.Stderr)
     $outDir = Join-Path $localAppData 'go-toolchain'
-    $recipe = Join-Path $outDir 'go-1.27.4.json'
+    $recipe = Join-Path $outDir 'go-1.27.5.json'
     Confirm-Condition (Test-Path -LiteralPath $recipe -PathType Leaf) 'recipe file missing'
     Confirm-ByteEqual ([IO.File]::ReadAllBytes($recipe)) $expectedRecipeBytes 'recipe bytes differ'
     $files = @(Get-ChildItem -LiteralPath $outDir -Force | ForEach-Object { $_.Name })
-    Confirm-Condition (($files.Count -eq 1) -and ($files[0] -eq 'go-1.27.4.json')) ('unexpected files: ' + ($files -join ', '))
+    Confirm-Condition (($files.Count -eq 1) -and ($files[0] -eq 'go-1.27.5.json')) ('unexpected files: ' + ($files -join ', '))
     Confirm-Condition ($r.Stdout.Contains('hull-core --hull-toolchain add')) 'missing toolchain add hint'
     Confirm-Condition (-not $r.Stdout.Contains('--hull-mirror add')) 'unexpected mirror add hint'
     Confirm-Condition ($r.Stdout.Contains('-ModulePrefix')) 'missing -ModulePrefix guidance'
@@ -126,7 +126,7 @@ Invoke-TestCase 'Custom -RecipeDir with spaces and apostrophe quotes properly' {
     $outDir = Join-Path $work "operator's recipes dir"
     $r = Invoke-BuildScript $buildScript ('-Arch amd64 -RecipeDir ' + (ConvertTo-PsLiteral $outDir))
     Confirm-Condition ($r.Code -eq 0) ('exit ' + $r.Code + ': ' + $r.Stderr)
-    $recipe = Join-Path $outDir 'go-1.27.4.json'
+    $recipe = Join-Path $outDir 'go-1.27.5.json'
     Confirm-Condition (Test-Path -LiteralPath $recipe -PathType Leaf) 'recipe file missing'
     Confirm-Condition ($r.Stdout.Contains("operator''s recipes dir")) ('apostrophe not doubled in output: ' + $r.Stdout)
 }
@@ -135,7 +135,7 @@ Invoke-TestCase 'Atomic reinstall replaces stale recipe without leftover temp fi
     param($work)
     $outDir = Join-Path $work 'out'
     [void][IO.Directory]::CreateDirectory($outDir)
-    $recipe = Join-Path $outDir 'go-1.27.4.json'
+    $recipe = Join-Path $outDir 'go-1.27.5.json'
     [IO.File]::WriteAllText($recipe, '{"stale": true}')
     $r = Invoke-BuildScript $buildScript ('-Arch x64 -RecipeDir ' + (ConvertTo-PsLiteral $outDir))
     Confirm-Condition ($r.Code -eq 0) ('exit ' + $r.Code + ': ' + $r.Stderr)
@@ -150,7 +150,7 @@ Invoke-TestCase 'aarch64 and arm64 select exact aarch64 recipe' {
         $outDir = Join-Path $work ('out-' + $archArg)
         $r = Invoke-BuildScript $buildScript ('-Arch ' + $archArg + ' -RecipeDir ' + (ConvertTo-PsLiteral $outDir))
         Confirm-Condition ($r.Code -eq 0) ('exit ' + $r.Code + ': ' + $r.Stderr)
-        $recipe = Join-Path $outDir 'go-1.27.4.json'
+        $recipe = Join-Path $outDir 'go-1.27.5.json'
         Confirm-ByteEqual ([IO.File]::ReadAllBytes($recipe)) $expectedArm64RecipeBytes ('aarch64 bytes differ for ' + $archArg)
     }
 }
