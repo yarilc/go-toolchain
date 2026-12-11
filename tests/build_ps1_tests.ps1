@@ -169,6 +169,7 @@ Invoke-TestCase 'Unsupported architectures fail before writing' {
 
 Invoke-TestCase 'Inside-kit -RecipeDir is refused before writing' {
     param($work)
+    $null = $work  # the case needs no work directory
     foreach ($bad in @($kit, (Join-Path $kit 'nested-out'))) {
         $r = Invoke-BuildScript $buildScript ('-Arch x86_64 -RecipeDir ' + (ConvertTo-PsLiteral $bad))
         Confirm-Condition ($r.Code -ne 0) ('expected refusal for ' + $bad)
@@ -179,6 +180,7 @@ Invoke-TestCase 'Inside-kit -RecipeDir is refused before writing' {
 if ($onWindows) {
     Invoke-TestCase 'UNC -RecipeDir is refused on Windows' {
         param($work)
+        $null = $work  # the case needs no work directory
         $r = Invoke-BuildScript $buildScript "-Arch x86_64 -RecipeDir '\\server\share\go-recipes'"
         Confirm-Condition ($r.Code -ne 0) 'expected refusal for UNC path'
         Confirm-Condition ($r.Stderr.Contains('drive letter')) ('missing drive-letter diagnostic: ' + $r.Stderr)
