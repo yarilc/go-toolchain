@@ -308,7 +308,7 @@ kit_parent = kit.parent
 if kit_parent == Path('/') or is_same_or_inside(recipe_dir_abs, kit_parent) or is_same_or_inside(recipe_dir_resolved, kit_parent):
     register_dir = kit / 'tests'
     if not register_dir.is_dir():
-        die(f'the kit has no tests directory ({register_dir}); clone the kit again')
+        die(f'the kit has no tests directory ({register_dir}); move the kit into a subdirectory such as ~/kits/ and run the build again')
 
 # Create missing directories privately (0700) so --hull-mirror add trusted() succeeds.
 old_umask = os.umask(0o077)

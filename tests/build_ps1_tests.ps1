@@ -229,6 +229,22 @@ Invoke-TestCase 'Kit cloned directly under home parent uses tests directory for 
     Confirm-Condition ($r.Stdout.Contains($expectedLoc)) ('expected tests register dir: ' + $r.Stdout)
 }
 
+Invoke-TestCase 'Kit placed directly under home without tests directory is refused before writing' {
+    param($work)
+    $fakeHome = Join-Path $work 'home'
+    $kitCopy = Join-Path $fakeHome 'go-toolchain-v1.0.0'
+    $recipesCopy = Join-Path $kitCopy 'recipes'
+    [void][IO.Directory]::CreateDirectory($recipesCopy)
+    Copy-Item -LiteralPath $buildScript -Destination (Join-Path $kitCopy 'build.ps1')
+    Copy-Item -LiteralPath $x86Recipe -Destination (Join-Path $recipesCopy 'go.x86_64.json')
+    $localAppData = Join-Path (Join-Path $fakeHome 'AppData') 'Local'
+    $r = Invoke-BuildScript (Join-Path $kitCopy 'build.ps1') '-Arch x86_64' @{ LOCALAPPDATA = $localAppData }
+    Confirm-Condition ($r.Code -ne 0) 'expected refusal without a tests directory'
+    $expected = 'the kit has no tests directory (' + (Join-Path $kitCopy 'tests') + '); move the kit into a subdirectory such as C:\Kits\ and run the build again'
+    Confirm-Condition ($r.Stderr.Contains($expected)) ('missing relocation guidance: ' + $r.Stderr)
+    Confirm-Condition (-not (Test-Path -LiteralPath (Join-Path $localAppData 'go-toolchain'))) 'recipe directory written'
+}
+
 Invoke-TestCase 'Generate Go mirror profile with deduplication, ProbePath, LF, and no UTF-8 BOM' {
     param($work)
     $outDir = Join-Path $work 'mirror-out'
