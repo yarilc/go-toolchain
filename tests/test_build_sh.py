@@ -497,13 +497,14 @@ class ReadmeTests(unittest.TestCase):
             '--hull-mirror add',
             '--hull-mirror verify go',
             'GOTMPDIR',
-            'hull-ref-1',
+            'hull-opal',
             'tests/smoke-go.sh',
             'tests/smoke-go-mirror.sh',
             'tests\\build_ps1_tests.ps1',
         ):
             with self.subTest(expected=expected):
                 self.assertIn(expected, text)
+        self.assertNotIn('hull-ref-', text)
         self.assertNotIn('cd ~ &&', text)
         self.assertNotIn('cd "$HOME" &&', text)
 

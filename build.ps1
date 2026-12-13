@@ -392,7 +392,7 @@ if (-not $NoRegisterHint.IsPresent) {
     Write-Output ("  hull-core --hull-toolchain add '" + $recipe.Replace("'", "''") + "'")
     if ($null -ne $mirrorProfile) {
         Write-Output ''
-        Write-Output 'Optionally register and verify the Go mirror profile (for mirror or provider mode, hull-ref-1+):'
+        Write-Output 'Optionally register and verify the Go mirror profile (for mirror or provider mode):'
         Write-Output ''
         Write-Output ("  Set-Location -LiteralPath '" + $quotedDir + "'")
         Write-Output ("  hull-core --hull-mirror add '" + $mirrorProfile.Replace("'", "''") + "'")

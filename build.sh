@@ -339,7 +339,7 @@ if register_hint:
     print(f'\nRegister the toolchain with any sandbox wrapper ({wrappers}), for example:\n')
     print(f'  cd {shlex.quote(str(register_dir))} && hull-core --hull-toolchain add {shlex.quote(str(recipe_path))}')
     if mirror_path is not None:
-        print('\nOptionally register and verify the Go mirror profile (for mirror or provider mode, hull-ref-1+):\n')
+        print('\nOptionally register and verify the Go mirror profile (for mirror or provider mode):\n')
         print(f'  cd {shlex.quote(str(register_dir))} && hull-core --hull-mirror add {shlex.quote(str(mirror_path))}')
         print(f'  hull-core --hull-mirror verify {shlex.quote(mirror_name)}')
     else:

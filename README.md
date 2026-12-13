@@ -2,7 +2,7 @@
 
 A zero-build Go `1.27.5` dual-architecture (`x86_64` and `aarch64`) toolchain kit and optional operator-scoped Go dependency mirror profile for the sandbox toolchain and mirror libraries (`hull-core` and its sibling wrappers).
 
-Both recipes extract `/usr/local/go` from digest-pinned official Go `1.27.5` OCI images (`docker.io/library/golang@sha256:6db9523eb7ed8157357b9730693b4f860d7b087b22b3beda68c31f222a90f3c4` for `x86_64` and `docker.io/library/golang@sha256:415670ab4a30986227548917c70397d4197aaed50dd7d0e79a2bb29803b1ac1d` for `aarch64`) without building any image on the host, and can optionally generate a Go dependency mirror profile for `https://proxy.golang.org/` with separate `sumdb` origin `https://sum.golang.org/` (`hull-ref-1` or later).
+Both recipes extract `/usr/local/go` from digest-pinned official Go `1.27.5` OCI images (`docker.io/library/golang@sha256:6db9523eb7ed8157357b9730693b4f860d7b087b22b3beda68c31f222a90f3c4` for `x86_64` and `docker.io/library/golang@sha256:415670ab4a30986227548917c70397d4197aaed50dd7d0e79a2bb29803b1ac1d` for `aarch64`) without building any image on the host, and can optionally generate a Go dependency mirror profile for `https://proxy.golang.org/` with separate `sumdb` origin `https://sum.golang.org/`.
 
 ## Architecture status
 
@@ -15,7 +15,7 @@ Both recipes extract `/usr/local/go` from digest-pinned official Go `1.27.5` OCI
 
 ## Operators
 
-Every sandbox wrapper (`hull-core`, `hull-amber`, `hull-jade`, `hull-slate`, `hull-quartz`, or `hull-cobalt`) shares one host toolchain library (`~/.local/share/hull-toolchains`) and one host mirror library (`~/.local/share/hull-mirrors`).
+Every sandbox wrapper (`hull-core`, `hull-amber`, `hull-cobalt`, `hull-jade`, `hull-opal`, `hull-quartz`, or `hull-slate`) shares one host toolchain library (`~/.local/share/hull-toolchains`) and one host mirror library (`~/.local/share/hull-mirrors`).
 
 `build.sh` (Linux, standalone WSL2, macOS) and `build.ps1` (Windows PowerShell 5.1 and 7) install the kit's recipe outside every session-writable workspace and never mutate either sandbox library directly. **Toolchain registration and mirror registration are separate operator decisions:**
 
@@ -33,7 +33,7 @@ Prerequisites:
   ```bash
   podman info --format '{{.Host.Security.Rootless}}'   # must print: true
   ```
-- a configured sandbox wrapper (`--hull-setup`); Go mirror profiles with separate `sumdb` require `hull-ref-1` or later;
+- a configured sandbox wrapper (`--hull-setup`);
 - Python 3 (also required by the sandbox wrappers);
 - on standalone WSL2, keep this checkout and the recipe directory on the native WSL2 Linux filesystem (`~/...`, `~/.config/...`) rather than under `/mnt/c` (`drvfs`);
 - network access to Docker Hub during toolchain registration only (behind a TLS-intercepting proxy, enable host CA trust in `--hull-setup`);
@@ -47,7 +47,7 @@ cd ~/kits/go-toolchain
 ./build.sh
 ```
 
-Install the Go recipe **and** generate an operator-scoped Go mirror profile (`hull-ref-1+`):
+Install the Go recipe **and** generate an operator-scoped Go mirror profile:
 
 ```bash
 cd ~/kits/go-toolchain
@@ -92,7 +92,7 @@ hull-core --hull-mirror remove go
 Use this workflow from Windows PowerShell when the sandbox runs in Podman Desktop's WSL-backed Podman Machine. If you run rootless Podman and a Linux wrapper natively inside a standalone WSL2 distribution instead, follow [Linux and WSL2](#linux-and-wsl2).
 
 Prerequisites:
-- a running rootless Podman Machine with the WSL provider and a configured sandbox wrapper (`--hull-install` / `--hull-setup`; `hull-ref-1+` for Go `sumdb` mirrors);
+- a running rootless Podman Machine with the WSL provider and a configured sandbox wrapper (`--hull-install` / `--hull-setup`);
 - Windows PowerShell 5.1 or PowerShell 7 allowing local scripts (for example `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`);
 - this checkout and the recipe directory on a local Windows drive letter (`C:\...`; UNC shares are rejected);
 - network access to Docker Hub from the machine during registration (behind a TLS-intercepting proxy, run `podman machine stop`, `podman machine set --import-native-ca`, `podman machine start` once).
@@ -134,7 +134,7 @@ If you recreate the Podman Machine, its toolchain and mirror libraries are remov
 Both `x86_64` and `aarch64` are supported natively. On Apple Silicon Macs (`arm64`), `./build.sh` normalizes `arm64` to `aarch64` and installs `recipes/go.aarch64.json` without needing Podman on macOS.
 
 Prerequisites:
-- a running rootless `libkrun` Podman Machine configured with a sandbox wrapper (`--hull-setup`; `hull-ref-1+` for the managed `~/.local/bin/<wrapper>` command on macOS, `hull-ref-1+` for SELinux `Enforcing` toolchain library support);
+- a running rootless `libkrun` Podman Machine configured with a sandbox wrapper (`--hull-setup`);
 - keep this checkout and `--recipe-dir` under your shared Mac home directory (`~/kits/go-toolchain`, `~/.config/go-toolchain`) outside every sandbox workspace (and outside its parent if worktree scope is enabled);
 - for `--hull-mirror add`, every ancestor directory of `--recipe-dir` must belong to your user or `root` and must not be writable by group or others (`chmod 700 ~/.config` if needed);
 - network access to Docker Hub from the Podman Machine during registration (behind a TLS-intercepting proxy, enable host CA trust in `--hull-setup`).
@@ -173,7 +173,7 @@ Environment variables configured by the recipe:
 mkdir -p .gotmp && GOTMPDIR="$PWD/.gotmp" go test ./...
 ```
 
-**Dependency downloads in `mirror` or `provider` mode (`hull-ref-1+`):**
+**Dependency downloads in `mirror` or `provider` mode:**
 - The recipe declares `"registries": ["go"]`. When you register an operator Go mirror profile named `go` (generated via `--module-prefix` / `-ModulePrefix` or adapted from [mirrors/go.template.json](mirrors/go.template.json)), new `mirror` and `provider` sessions automatically set `GOPROXY` to the local mirror and keep `GOSUMDB=sum.golang.org` intact.
 - If you name your mirror profile something other than `go` (for example `--mirror-name go-public`), either pass `--mirror-default` or list it in your project's `.hull-mirrors.json`.
 - For private LAN Go proxies (such as Athens or Artifactory), adapt [mirrors/go.template.json](mirrors/go.template.json) with your HTTPS `base_url`, optional LAN `addresses`, and approved `module_prefixes`.
