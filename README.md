@@ -44,6 +44,7 @@ Prerequisites:
   podman info --format '{{.Host.Security.Rootless}}'   # must print: true
   ```
 - a configured sandbox wrapper (`--hull-setup`);
+- a Hull release whose sessions set `HULL_CACHE_DIR=/hull-cache` and `HULL_SCRATCH_DIR=/hull-scratch`, where the recipe keeps its caches (inside a session, `echo "$HULL_CACHE_DIR $HULL_SCRATCH_DIR"` must print `/hull-cache /hull-scratch`);
 - Python 3 (also required by the sandbox wrappers);
 - on standalone WSL2, keep the kit and the recipe directory on the native WSL2 Linux filesystem (`~/...`, `~/.config/...`) rather than under `/mnt/c` (`drvfs`);
 - network access to Docker Hub during toolchain registration only (behind a TLS-intercepting proxy, enable host CA trust in `--hull-setup`);
@@ -116,6 +117,7 @@ Use this workflow from Windows PowerShell when the sandbox runs in Podman Deskto
 
 Prerequisites:
 - a running rootless Podman Machine with the WSL provider and a configured sandbox wrapper (`--hull-install` / `--hull-setup`);
+- a Hull release whose sessions set `HULL_CACHE_DIR=/hull-cache` and `HULL_SCRATCH_DIR=/hull-scratch`, where the recipe keeps its caches (inside a session, `echo "$HULL_CACHE_DIR $HULL_SCRATCH_DIR"` must print `/hull-cache /hull-scratch`);
 - Windows PowerShell 5.1 or PowerShell 7 allowing local scripts (for example `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`);
 - the kit and the recipe directory on a local Windows drive letter (`C:\...`; UNC shares are rejected);
 - network access to Docker Hub from the machine during registration (behind a TLS-intercepting proxy, run `podman machine stop`, `podman machine set --import-native-ca`, `podman machine start` once).
@@ -178,6 +180,7 @@ Both `x86_64` and `aarch64` are supported natively. On Apple Silicon Macs (`arm6
 
 Prerequisites:
 - a running rootless `libkrun` Podman Machine configured with a sandbox wrapper (`--hull-setup`);
+- a Hull release whose sessions set `HULL_CACHE_DIR=/hull-cache` and `HULL_SCRATCH_DIR=/hull-scratch`, where the recipe keeps its caches (inside a session, `echo "$HULL_CACHE_DIR $HULL_SCRATCH_DIR"` must print `/hull-cache /hull-scratch`);
 - keep the kit and `--recipe-dir` under your shared Mac home directory (`~/kits/go-toolchain-v1.0.0`, `~/.config/go-toolchain`) outside every sandbox workspace (and outside its parent if worktree scope is enabled);
 - for `--hull-mirror add`, every ancestor directory of `--recipe-dir` must belong to your user or `root` and must not be writable by group or others (`chmod 700 ~/.config` if needed);
 - network access to Docker Hub from the Podman Machine during registration (behind a TLS-intercepting proxy, enable host CA trust in `--hull-setup`).
@@ -220,14 +223,11 @@ Once registered, `go` appears in `/toolchains/toolchains.md` and is added to `PA
 Environment variables configured by the recipe:
 - `GOTOOLCHAIN=local` (prevents Go from attempting toolchain auto-downloads)
 - `GOTELEMETRY=off`
-- `GOCACHE=/tmp/go-build`
-- `GOPATH=/tmp/go`
+- `GOPATH=/hull-cache/go` (the module cache, `/hull-cache/go/pkg/mod`, kept across sessions)
+- `GOCACHE=/hull-scratch/go-build` (the build cache, private to the session)
+- `GOTMPDIR=/hull-scratch`
 
-**`GOTMPDIR` for `go test` and `go run`:** `/tmp` is mounted `noexec` inside sandbox sessions, while `go test` and `go run` execute compiled binaries from `GOTMPDIR`. Create a temporary directory inside your workspace and point `GOTMPDIR` at it:
-
-```bash
-mkdir -p .gotmp && GOTMPDIR="$PWD/.gotmp" go test ./...
-```
+**Where Go writes:** `/hull-cache` is the session's guest cache: private to the project and state directory, kept across sessions (on Windows and macOS, until the Podman Machine is recreated), and mounted `noexec`. Downloaded modules stay there, so a later session of the same project does not download them again. `/hull-scratch` is executable and removed when the session ends: `go test` and `go run` execute the binaries they build from `GOTMPDIR` and `GOCACHE`, so they work without any setup. Programs installed with `go install` land in `/hull-cache/go/bin` and cannot run from there, because the toolchain library does not support self-installed tools. From the host, `--hull-cache list` shows the cache, and `--hull-cache prune --project`, run from the project directory, removes it while no session of the project uses it.
 
 **Dependency downloads in `mirror` or `provider` mode:**
 - The recipe declares `"registries": ["go"]`. When you register an operator Go mirror profile named `go` (generated via `--module-prefix` / `-ModulePrefix` or adapted from [mirrors/go.template.json](mirrors/go.template.json)), new `mirror` and `provider` sessions automatically set `GOPROXY` to the local mirror and keep `GOSUMDB=sum.golang.org` intact.
@@ -265,7 +265,7 @@ Update the clone with `git pull`. Build and register from the clone as an operat
 Run inside a sandbox session started from the clone (or any writable project directory holding it):
 
 ```bash
-# Offline session: verifies /toolchains/go/env.sh, go1.27.5, env vars, GOTMPDIR, go test and go build
+# Offline session: verifies HULL_CACHE_DIR and HULL_SCRATCH_DIR, /toolchains/go/env.sh, go1.27.5, env vars, go test, go build and two go run
 bash tests/smoke-go.sh
 
 # Mirror or provider session (with a Go mirror profile approving github.com/google/uuid):

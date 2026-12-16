@@ -7,7 +7,7 @@ Provides a standalone, reproducible Go language toolchain kit and optional opera
 ## Requirements
 
 ### Requirement: Publish a pinned Go toolchain recipe
-The project SHALL publish schema 2 relocatable toolchain recipes named `go` under `recipes/go.<arch>.json`, providing both `recipes/go.x86_64.json` and `recipes/go.aarch64.json`. Each recipe SHALL extract `/usr/local/go` from a digest-pinned `docker.io/library/golang@sha256:` image, expose `bin`, set `GOTOOLCHAIN=local`, `GOTELEMETRY=off`, `GOCACHE=/tmp/go-build`, and `GOPATH=/tmp/go`, declare `registries: ["go"]`, `default: true`, offline check `["go", "version"]`, and agent notes for `GOTMPDIR` and mirror setup.
+The project SHALL publish schema 2 relocatable toolchain recipes named `go` under `recipes/go.<arch>.json`, providing both `recipes/go.x86_64.json` and `recipes/go.aarch64.json`. Each recipe SHALL extract `/usr/local/go` from a digest-pinned `docker.io/library/golang@sha256:` image, expose `bin`, set `GOTOOLCHAIN=local`, `GOTELEMETRY=off`, `GOPATH=/hull-cache/go`, `GOCACHE=/hull-scratch/go-build`, and `GOTMPDIR=/hull-scratch`, declare `registries: ["go"]`, `default: true`, offline check `["go", "version"]`, and agent notes for the module and build caches and mirror setup.
 
 #### Scenario: Recipe pins Go 1.27.5 by OCI digest
 - **WHEN** an operator or test inspects `recipes/go.x86_64.json`
@@ -87,7 +87,7 @@ Unless `--no-register-hint`/`-NoRegisterHint` is given, each script SHALL print 
 - **THEN** no registration command is printed
 
 ### Requirement: Document operator workflows across host platforms
-`README.md` SHALL cover native Linux, standalone WSL2, Windows Podman Machine, and Apple Silicon macOS Podman Machine. It SHALL document prerequisites, `build.sh` and `build.ps1`, separate toolchain and mirror registration commands (never advising `add` from `~`), library management (`list`, `verify`, `remove`), workspace `GOTMPDIR` for `go test`/`go run`, Go mirror setup (`hull-ref-1+`), and smoke tests.
+`README.md` SHALL cover native Linux, standalone WSL2, Windows Podman Machine, and Apple Silicon macOS Podman Machine. It SHALL document prerequisites, `build.sh` and `build.ps1`, separate toolchain and mirror registration commands (never advising `add` from `~`), library management (`list`, `verify`, `remove`), the Hull release it needs (sessions that set `HULL_CACHE_DIR=/hull-cache` and `HULL_SCRATCH_DIR=/hull-scratch`, without naming a `hull-ref-N` tag), where Go keeps modules and builds, Go mirror setup, and smoke tests.
 
 #### Scenario: Operator follows README on Linux, WSL2, or Windows
 - **WHEN** an operator follows `README.md` for their host platform
@@ -98,11 +98,15 @@ Unless `--no-register-hint`/`-NoRegisterHint` is given, each script SHALL print 
 - **THEN** it documents `recipes/go.aarch64.json` as reviewed and pinned, explains that `./build.sh` normalizes `arm64` to `aarch64` natively from the Mac terminal, and shows running the printed `hull-core --hull-toolchain add` and optional `--hull-mirror add`/`verify` commands directly from the Mac terminal against a shared checkout under `$HOME`
 
 ### Requirement: Verify Go offline and with a dependency mirror in a session
-The project SHALL provide LF-encoded `tests/smoke-go.sh` and `tests/smoke-go-mirror.sh`. `tests/smoke-go.sh` SHALL verify `/toolchains/go/env.sh`, the pinned `go version`, configured Go variables, and offline `go test`/`go build` with a workspace `GOTMPDIR`, cleaning up on exit. `tests/smoke-go-mirror.sh` SHALL verify `GOPROXY` and non-`off` `GOSUMDB`, approved `go get`, and unapproved module denial in a mirror-enabled session.
+The project SHALL provide LF-encoded `tests/smoke-go.sh` and `tests/smoke-go-mirror.sh`. Both SHALL first require `HULL_CACHE_DIR=/hull-cache` and `HULL_SCRATCH_DIR=/hull-scratch`. `tests/smoke-go.sh` SHALL verify `/toolchains/go/env.sh`, the pinned `go version`, configured Go variables, and offline `go test`, `go build` and two `go run` of one package with the recipe's `GOTMPDIR`, cleaning up on exit. `tests/smoke-go-mirror.sh` SHALL verify `GOPROXY` and non-`off` `GOSUMDB`, approved `go get`, and unapproved module denial in a mirror-enabled session.
 
 #### Scenario: Offline Go smoke test passes
 - **WHEN** a developer runs `bash tests/smoke-go.sh` inside an offline sandbox session with `go` registered
-- **THEN** it verifies `go1.27.5`, `GOTOOLCHAIN=local`, `GOTELEMETRY=off`, `GOCACHE=/tmp/go-build`, `GOPATH=/tmp/go`, runs `go test ./...` and builds and runs a temporary binary using a workspace `GOTMPDIR`, exits `0`, and removes its temporary workspace directory
+- **THEN** it verifies `go1.27.5`, `GOTOOLCHAIN=local`, `GOTELEMETRY=off`, `GOPATH=/hull-cache/go`, `GOCACHE=/hull-scratch/go-build`, `GOTMPDIR=/hull-scratch`, runs `go test ./...`, builds and runs a temporary binary, runs `go run .` twice, exits `0`, and removes its temporary workspace directory
+
+#### Scenario: Smoke test in a session of an older Hull
+- **WHEN** `bash tests/smoke-go.sh` or `bash tests/smoke-go-mirror.sh` runs in a session without `HULL_CACHE_DIR=/hull-cache` or `HULL_SCRATCH_DIR=/hull-scratch`
+- **THEN** it exits nonzero before using the toolchain, with a message naming both variables and the README prerequisites, and leaves no file behind
 
 #### Scenario: Offline smoke test reports missing toolchain
 - **WHEN** `bash tests/smoke-go.sh` runs in a session where `/toolchains/go/env.sh` is absent

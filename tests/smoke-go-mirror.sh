@@ -35,6 +35,12 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+# The recipe keeps the module cache in /hull-cache and the build cache and GOTMPDIR in
+# /hull-scratch, which Hull sessions provide from the release that added them.
+if [[ "${HULL_CACHE_DIR:-}" != /hull-cache || "${HULL_SCRATCH_DIR:-}" != /hull-scratch ]]; then
+    fail 'requires a Hull release whose sessions set HULL_CACHE_DIR=/hull-cache and HULL_SCRATCH_DIR=/hull-scratch; see the README prerequisites'
+fi
+
 toolchains_root=${HULL_TOOLCHAINS_MOUNT:-/toolchains}
 env_file=$toolchains_root/go/env.sh
 
@@ -57,6 +63,8 @@ if [[ -z "${GOSUMDB:-}" || "${GOSUMDB}" == 'off' ]]; then
 fi
 
 work=$(mktemp -d "$PWD/.go-mirror-smoke.XXXXXX") || fail "Could not create a temporary directory in $PWD."
+# Fresh caches, so that modules already in the persistent /hull-cache module cache
+# cannot satisfy the requests without the mirror.
 mkdir -p -- "$work/gotmp" "$work/gopath" "$work/gomodcache" "$work/gocache" "$work/mod"
 export GOTMPDIR="$work/gotmp"
 export GOPATH="$work/gopath"

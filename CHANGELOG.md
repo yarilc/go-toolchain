@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The recipes need a Hull release whose sessions provide the guest cache `/hull-cache` and the per-session scratch `/hull-scratch` (hull-core `hull-ref-18` and later; the README names the first Hull product release that includes them once it is published). The module cache moves to `GOPATH=/hull-cache/go`, kept across sessions of the same project, and the build cache and temporary build directory to `GOCACHE=/hull-scratch/go-build` and `GOTMPDIR=/hull-scratch`. Nothing is cached in the session's 128 MiB `/tmp` any more, and `go test` and repeated `go run` work without a workspace `GOTMPDIR`. The smoke tests stop with a pointer to the README prerequisites in a session that lacks the two directories.
 - The README installs, upgrades and rolls back the kit from its verified GitHub Release, extracted under `~/kits/` or `C:\Kits\`, instead of a clone of `main`. Cloning, smoke tests and host unit tests moved to the section "Maintainers: working from a clone".
 - When the kit has no `tests/` directory to register from, `build.sh` and `build.ps1` now tell the operator to move the kit into a subdirectory such as `~/kits/` or `C:\Kits\`, instead of cloning it again.
 - The release packaging (hull-core `kit-ref-4`) refuses a README whose release archive names or download paths name another version than `VERSION`, or that names no archive of `VERSION`.

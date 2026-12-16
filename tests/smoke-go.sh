@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Offline smoke test for the Go sandbox toolchain inside a sandbox session.
 #
-# Run inside an offline sandbox session from a writable workspace directory:
+# Run inside an offline sandbox session from a writable workspace directory, in a
+# Hull release whose sessions provide /hull-cache and /hull-scratch:
 #   bash tests/smoke-go.sh
 set -Eeuo pipefail
 
@@ -27,6 +28,12 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 project_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+# The recipe keeps the module cache in /hull-cache and the build cache and GOTMPDIR in
+# /hull-scratch, which Hull sessions provide from the release that added them.
+if [[ "${HULL_CACHE_DIR:-}" != /hull-cache || "${HULL_SCRATCH_DIR:-}" != /hull-scratch ]]; then
+    fail 'requires a Hull release whose sessions set HULL_CACHE_DIR=/hull-cache and HULL_SCRATCH_DIR=/hull-scratch; see the README prerequisites'
+fi
+
 toolchains_root=${HULL_TOOLCHAINS_MOUNT:-/toolchains}
 env_file=$toolchains_root/go/env.sh
 
@@ -62,13 +69,13 @@ esac
 
 [[ "${GOTOOLCHAIN:-}" == 'local' ]] || fail "Expected GOTOOLCHAIN=local, got: ${GOTOOLCHAIN:-<unset>}"
 [[ "${GOTELEMETRY:-}" == 'off' ]] || fail "Expected GOTELEMETRY=off, got: ${GOTELEMETRY:-<unset>}"
-[[ "${GOCACHE:-}" == '/tmp/go-build' ]] || fail "Expected GOCACHE=/tmp/go-build, got: ${GOCACHE:-<unset>}"
-[[ "${GOPATH:-}" == '/tmp/go' ]] || fail "Expected GOPATH=/tmp/go, got: ${GOPATH:-<unset>}"
+[[ "${GOPATH:-}" == '/hull-cache/go' ]] || fail "Expected GOPATH=/hull-cache/go, got: ${GOPATH:-<unset>}"
+[[ "${GOCACHE:-}" == '/hull-scratch/go-build' ]] || fail "Expected GOCACHE=/hull-scratch/go-build, got: ${GOCACHE:-<unset>}"
+[[ "${GOTMPDIR:-}" == '/hull-scratch' ]] || fail "Expected GOTMPDIR=/hull-scratch, got: ${GOTMPDIR:-<unset>}"
 
-# Create temporary module and GOTMPDIR in the writable workspace (/tmp is noexec).
+# Create the temporary module in the writable workspace; GOTMPDIR comes from the recipe.
 work=$(mktemp -d "$PWD/.go-smoke.XXXXXX") || fail "Could not create a temporary directory in $PWD."
-mkdir -p -- "$work/gotmp" "$work/mod"
-export GOTMPDIR="$work/gotmp"
+mkdir -p -- "$work/mod"
 
 cat > "$work/mod/go.mod" <<'EOF'
 module example.com/gosmoke
@@ -106,3 +113,8 @@ EOF
 (cd -- "$work/mod" && go build -o "$work/gosmoke" .) || fail "go build failed offline."
 output=$("$work/gosmoke") || fail "Executing the compiled Go binary failed."
 [[ "$output" == 'go-smoke-ok' ]] || fail "Unexpected binary output: $output"
+# The second go run executes the binary that the first one stored in GOCACHE.
+for run in 1 2; do
+    output=$(cd -- "$work/mod" && go run .) || fail "go run $run failed offline (GOCACHE=$GOCACHE)."
+    [[ "$output" == 'go-smoke-ok' ]] || fail "Unexpected go run $run output: $output"
+done

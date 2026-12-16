@@ -16,6 +16,9 @@ ARM64_RECIPE = ROOT / 'recipes/go.aarch64.json'
 MIRROR_TEMPLATE = ROOT / 'mirrors/go.template.json'
 KIT = 'go-toolchain'
 VERSION = (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
+# The variables of a Hull session that provides the guest cache and scratch.
+SESSION = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'),
+           'HULL_CACHE_DIR': '/hull-cache', 'HULL_SCRATCH_DIR': '/hull-scratch'}
 MAINTAINERS = '\n## Maintainers: working from a clone\n'
 
 
@@ -68,10 +71,12 @@ class RecipeAndTemplateTests(unittest.TestCase):
         self.assertEqual(recipe['env'], {
             'GOTOOLCHAIN': {'value': 'local'},
             'GOTELEMETRY': {'value': 'off'},
-            'GOCACHE': {'value': '/tmp/go-build'},
-            'GOPATH': {'value': '/tmp/go'},
+            'GOPATH': {'value': '/hull-cache/go'},
+            'GOCACHE': {'value': '/hull-scratch/go-build'},
+            'GOTMPDIR': {'value': '/hull-scratch'},
         })
-        self.assertTrue(any('GOTMPDIR' in note for note in recipe['notes']))
+        self.assertTrue(any('/hull-cache/go' in note and '/hull-scratch' in note for note in recipe['notes']))
+        self.assertFalse(any('.gotmp' in note for note in recipe['notes']))
         self.assertTrue(any('--hull-mirror' in note for note in recipe['notes']))
 
     def test_aarch64_recipe_is_pinned_schema_2(self):
@@ -83,6 +88,16 @@ class RecipeAndTemplateTests(unittest.TestCase):
         }])
         for key in ('schema', 'name', 'version', 'path', 'env', 'registries', 'notes', 'check', 'default'):
             self.assertEqual(arm[key], x86[key], f'mismatch in {key}')
+
+    def test_recipes_keep_data_off_memory_and_home_storage(self):
+        # toolchain-kit-storage: caches go to /hull-cache, executed data to /hull-scratch.
+        for path in (X86_RECIPE, ARM64_RECIPE):
+            recipe = json.loads(path.read_text(encoding='utf-8'))
+            self.assertNotIn('TMPDIR', recipe['env'], f'{path.name} sets TMPDIR')
+            for name, item in recipe['env'].items():
+                with self.subTest(recipe=path.name, variable=name):
+                    self.assertNotRegex(item.get('value', ''), r'(^|[\s=:])(/tmp|/var/tmp|/hull-home)(/|:|\s|$)',
+                                        f'{path.name}: {name} names /tmp, /var/tmp or /hull-home')
 
     def test_mirror_template_uses_public_proxy_and_sumdb_without_wildcards(self):
         template = json.loads(MIRROR_TEMPLATE.read_text(encoding='utf-8'))
@@ -414,8 +429,9 @@ class SmokeScriptTests(unittest.TestCase):
         env_sh.write_text(
             "export GOTOOLCHAIN='local'\n"
             "export GOTELEMETRY='off'\n"
-            "export GOCACHE='/tmp/go-build'\n"
-            "export GOPATH='/tmp/go'\n"
+            "export GOPATH='/hull-cache/go'\n"
+            "export GOCACHE='/hull-scratch/go-build'\n"
+            "export GOTMPDIR='/hull-scratch'\n"
             f"export PATH='{bin_dir}':\"$PATH\"\n",
             encoding='utf-8',
         )
@@ -424,7 +440,7 @@ class SmokeScriptTests(unittest.TestCase):
     def test_smoke_go_missing_toolchain_fails_with_readme_hint_and_no_leftovers(self):
         workspace = self.work / 'ws'
         workspace.mkdir()
-        env = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'HULL_TOOLCHAINS_MOUNT': str(self.work / 'missing')}
+        env = {**SESSION, 'HULL_TOOLCHAINS_MOUNT': str(self.work / 'missing')}
         result = subprocess.run(['bash', str(ROOT / 'tests/smoke-go.sh')], cwd=str(workspace),
                                 env=env, capture_output=True, text=True, timeout=30)
         self.assertNotEqual(result.returncode, 0)
@@ -436,19 +452,36 @@ class SmokeScriptTests(unittest.TestCase):
             '#!/bin/sh\n'
             'case "$1" in\n'
             '  version) echo "go version go1.27.5 linux/amd64" ;;\n'
-            '  test) [ -n "$GOTMPDIR" ] && [ -d "$GOTMPDIR" ] && exit 0 ;;\n'
+            '  test) [ "$GOTMPDIR" = /hull-scratch ] && exit 0 ;;\n'
             '  build) printf "#!/bin/sh\\necho go-smoke-ok\\n" > "$3" && chmod +x "$3" ;;\n'
+            '  run) echo go-smoke-ok ;;\n'
             '  *) exit 1 ;;\n'
             'esac\n'
         ))
         workspace = self.work / 'ws'
         workspace.mkdir()
-        env = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'HULL_TOOLCHAINS_MOUNT': str(toolchains)}
+        env = {**SESSION, 'HULL_TOOLCHAINS_MOUNT': str(toolchains)}
         result = subprocess.run(['bash', str(ROOT / 'tests/smoke-go.sh')], cwd=str(workspace),
                                 env=env, capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('Go offline smoke test passed (go1.27.5).', result.stdout)
         self.assertEqual(list(workspace.iterdir()), [])
+
+    def test_smoke_tests_require_hull_cache_and_scratch(self):
+        toolchains = self.make_fake_toolchain(go_script='#!/bin/sh\nexit 1\n')
+        workspace = self.work / 'ws'
+        workspace.mkdir()
+        for script in ('tests/smoke-go.sh', 'tests/smoke-go-mirror.sh'):
+            for missing in ('HULL_CACHE_DIR', 'HULL_SCRATCH_DIR'):
+                with self.subTest(script=script, missing=missing):
+                    env = {**SESSION, 'HULL_TOOLCHAINS_MOUNT': str(toolchains)}
+                    del env[missing]
+                    result = subprocess.run(['bash', str(ROOT / script)], cwd=str(workspace),
+                                            env=env, capture_output=True, text=True, timeout=30)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn('HULL_CACHE_DIR=/hull-cache and HULL_SCRATCH_DIR=/hull-scratch', result.stderr)
+                    self.assertIn('README prerequisites', result.stderr)
+                    self.assertEqual(list(workspace.iterdir()), [])
 
     def test_smoke_go_mirror_checks_preconditions_and_negative_control(self):
         toolchains = self.make_fake_toolchain(go_script=(
@@ -463,7 +496,7 @@ class SmokeScriptTests(unittest.TestCase):
         ))
         workspace = self.work / 'ws'
         workspace.mkdir()
-        base = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'HULL_TOOLCHAINS_MOUNT': str(toolchains)}
+        base = {**SESSION, 'HULL_TOOLCHAINS_MOUNT': str(toolchains)}
 
         # Missing GOPROXY rejected
         no_proxy = subprocess.run(['bash', str(ROOT / 'tests/smoke-go-mirror.sh')], cwd=str(workspace),
