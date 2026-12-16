@@ -18,18 +18,21 @@
     "GOTELEMETRY": {
       "value": "off"
     },
-    "GOCACHE": {
-      "value": "/tmp/go-build"
-    },
     "GOPATH": {
-      "value": "/tmp/go"
+      "value": "/hull-cache/go"
+    },
+    "GOCACHE": {
+      "value": "/hull-scratch/go-build"
+    },
+    "GOTMPDIR": {
+      "value": "/hull-scratch"
     }
   },
   "registries": [
     "go"
   ],
   "notes": [
-    "go test and go run execute files from GOTMPDIR and /tmp is noexec: create a workspace directory and set GOTMPDIR to it, for example mkdir -p .gotmp && GOTMPDIR=$PWD/.gotmp go test ./...",
+    "Go modules are cached per project in /hull-cache/go (GOPATH) and survive the session; the build cache (GOCACHE) and GOTMPDIR are on the executable per-session /hull-scratch, so go test and go run need no setup.",
     "In mirror or provider mode, download Go modules by adding an operator mirror profile (for example named go) with ecosystem go, approved module_prefixes, and sumdb https://sum.golang.org/ via --hull-mirror add <file>; GOPROXY and GOSUMDB are then set automatically."
   ],
   "check": [
