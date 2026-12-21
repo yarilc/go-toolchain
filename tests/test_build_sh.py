@@ -65,7 +65,7 @@ class RecipeAndTemplateTests(unittest.TestCase):
         self.assertEqual(recipe['check'], ['go', 'version'])
         self.assertEqual(recipe['registries'], ['go'])
         self.assertEqual(recipe['sources'], [{
-            'image': 'docker.io/library/golang@sha256:6db9523eb7ed8157357b9730693b4f860d7b087b22b3beda68c31f222a90f3c4',
+            'image': 'docker.io/library/golang@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a',
             'path': '/usr/local/go',
         }])
         self.assertEqual(recipe['env'], {
@@ -83,7 +83,7 @@ class RecipeAndTemplateTests(unittest.TestCase):
         x86 = json.loads(X86_RECIPE.read_text(encoding='utf-8'))
         arm = json.loads(ARM64_RECIPE.read_text(encoding='utf-8'))
         self.assertEqual(arm['sources'], [{
-            'image': 'docker.io/library/golang@sha256:415670ab4a30986227548917c70397d4197aaed50dd7d0e79a2bb29803b1ac1d',
+            'image': 'docker.io/library/golang@sha256:18472be64fa41bf765d64a23f6e4098f52cc60f10bfb9e17fd217a08010a58ae',
             'path': '/usr/local/go',
         }])
         for key in ('schema', 'name', 'version', 'path', 'env', 'registries', 'notes', 'check', 'default'):
@@ -533,7 +533,7 @@ class ReadmeTests(unittest.TestCase):
             'macOS (Apple Silicon Podman Machine)',
             'recipes/go.x86_64.json',
             'recipes/go.aarch64.json',
-            '415670ab4a30986227548917c70397d4197aaed50dd7d0e79a2bb29803b1ac1d',
+            '18472be64fa41bf765d64a23f6e4098f52cc60f10bfb9e17fd217a08010a58ae',
             'aarch64',
             './build.sh',
             '.\\build.ps1',
