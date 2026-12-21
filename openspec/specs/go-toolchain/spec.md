@@ -11,11 +11,11 @@ The project SHALL publish schema 2 relocatable toolchain recipes named `go` unde
 
 #### Scenario: Recipe pins Go 1.27.5 by OCI digest
 - **WHEN** an operator or test inspects `recipes/go.x86_64.json`
-- **THEN** it conforms to sandbox toolchain schema 2, references `docker.io/library/golang@sha256:6db9523eb7ed8157357b9730693b4f860d7b087b22b3beda68c31f222a90f3c4` path `/usr/local/go`, declares `registries: ["go"]`, and passes the sandbox offline check `go version`
+- **THEN** it conforms to sandbox toolchain schema 2, references `docker.io/library/golang@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a` path `/usr/local/go`, declares `registries: ["go"]`, and passes the sandbox offline check `go version`
 
 #### Scenario: Recipe pins Go 1.27.5 for aarch64 by OCI digest
 - **WHEN** an operator or test inspects `recipes/go.aarch64.json`
-- **THEN** it conforms to sandbox toolchain schema 2, references the verified `linux/arm64/v8` manifest `docker.io/library/golang@sha256:415670ab4a30986227548917c70397d4197aaed50dd7d0e79a2bb29803b1ac1d` path `/usr/local/go`, declares `registries: ["go"]`, and keeps the same version, environment, notes, and offline check as `recipes/go.x86_64.json`
+- **THEN** it conforms to sandbox toolchain schema 2, references the verified `linux/arm64/v8` manifest `docker.io/library/golang@sha256:18472be64fa41bf765d64a23f6e4098f52cc60f10bfb9e17fd217a08010a58ae` path `/usr/local/go`, declares `registries: ["go"]`, and keeps the same version, environment, notes, and offline check as `recipes/go.x86_64.json`
 
 #### Scenario: Register with any shared wrapper
 - **WHEN** an operator runs the printed `--hull-toolchain add <recipe>` command with any sandbox wrapper on native Linux, standalone WSL2, Windows Podman Machine, or Apple Silicon macOS
