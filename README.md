@@ -28,11 +28,11 @@ Every sandbox wrapper (`hull-core`, `hull-amber`, `hull-cobalt`, `hull-jade`, `h
 
 Install the kit from its [GitHub Releases](https://github.com/yarilc/go-toolchain/releases), not from a clone: `main` can hold changes that no release has smoke-tested yet. Each release publishes the kit in two formats, `go-toolchain-vX.Y.Z.tar.gz` and `go-toolchain-vX.Y.Z.zip`, with `SHA256SUMS` and a build provenance attestation for each archive. The archive holds everything the operator steps below use; tests, planning files and CI configuration stay in the repository.
 
-The steps below install version `1.0.0`, the version of this README. Before you run the archive's files, verify both:
+The steps below install version `1.1.0`, the version of this README. Before you run the archive's files, verify both:
 - **Checksum:** detects a damaged or incomplete download.
 - **Attestation:** `gh attestation verify` checks, with the [GitHub CLI](https://cli.github.com/), that the archive was built by this repository's release workflow. If you cannot install the GitHub CLI, the checksum alone still detects a damaged download, but it does not prove where the archive came from.
 
-Each archive extracts into its own versioned directory, such as `go-toolchain-v1.0.0/`. Extract it under a kit directory such as `~/kits/` or `C:\Kits\`, never directly in your home directory: `build.sh` and `build.ps1` stop there and ask you to move the kit into a subdirectory.
+Each archive extracts into its own versioned directory, such as `go-toolchain-v1.1.0/`. Extract it under a kit directory such as `~/kits/` or `C:\Kits\`, never directly in your home directory: `build.sh` and `build.ps1` stop there and ask you to move the kit into a subdirectory.
 
 ### Linux and WSL2
 
@@ -56,25 +56,25 @@ Download the release into `~/kits`, verify it and extract it:
 
 ```bash
 mkdir -p ~/kits && cd ~/kits
-curl -fLO https://github.com/yarilc/go-toolchain/releases/download/v1.0.0/go-toolchain-v1.0.0.tar.gz
-curl -fLO https://github.com/yarilc/go-toolchain/releases/download/v1.0.0/SHA256SUMS
-grep ' go-toolchain-v1.0.0.tar.gz$' SHA256SUMS | sha256sum -c -
-gh attestation verify go-toolchain-v1.0.0.tar.gz --repo yarilc/go-toolchain \
+curl -fLO https://github.com/yarilc/go-toolchain/releases/download/v1.1.0/go-toolchain-v1.1.0.tar.gz
+curl -fLO https://github.com/yarilc/go-toolchain/releases/download/v1.1.0/SHA256SUMS
+grep ' go-toolchain-v1.1.0.tar.gz$' SHA256SUMS | sha256sum -c -
+gh attestation verify go-toolchain-v1.1.0.tar.gz --repo yarilc/go-toolchain \
   --signer-workflow yarilc/go-toolchain/.github/workflows/release.yml
-tar -xzf go-toolchain-v1.0.0.tar.gz
+tar -xzf go-toolchain-v1.1.0.tar.gz
 ```
 
 Install the Go recipe (offline use only):
 
 ```bash
-cd ~/kits/go-toolchain-v1.0.0
+cd ~/kits/go-toolchain-v1.1.0
 ./build.sh
 ```
 
 Install the Go recipe **and** generate an operator-scoped Go mirror profile:
 
 ```bash
-cd ~/kits/go-toolchain-v1.0.0
+cd ~/kits/go-toolchain-v1.1.0
 ./build.sh --module-prefix github.com/google/uuid --module-prefix golang.org/x/text
 ```
 
@@ -87,13 +87,13 @@ Useful options for `build.sh`:
 - `--mirror-default`: set `"default": true` on the generated mirror profile (default `false`; when named `go`, the default `go` toolchain selects it automatically in `mirror` and `provider` sessions).
 - `--no-register-hint`: omit installed paths and registration commands from stdout.
 
-With the kit in `~/kits/go-toolchain-v1.0.0`, `build.sh` prints separate registration commands:
+With the kit in `~/kits/go-toolchain-v1.1.0`, `build.sh` prints separate registration commands:
 
 ```bash
-cd /home/me/kits/go-toolchain-v1.0.0 && hull-core --hull-toolchain add /home/me/.config/go-toolchain/go-1.27.5.json
+cd /home/me/kits/go-toolchain-v1.1.0 && hull-core --hull-toolchain add /home/me/.config/go-toolchain/go-1.27.5.json
 
 # Optional (only when --module-prefix was passed, for mirror or provider mode):
-cd /home/me/kits/go-toolchain-v1.0.0 && hull-core --hull-mirror add /home/me/.config/go-toolchain/go-mirror-1.json
+cd /home/me/kits/go-toolchain-v1.1.0 && hull-core --hull-mirror add /home/me/.config/go-toolchain/go-mirror-1.json
 hull-core --hull-mirror verify go
 ```
 
@@ -129,24 +129,24 @@ From PowerShell, download the release into `C:\Kits`, compare the archive with i
 ```powershell
 New-Item -ItemType Directory -Force -Path C:\Kits | Out-Null
 Set-Location -LiteralPath C:\Kits
-Invoke-WebRequest -UseBasicParsing -OutFile go-toolchain-v1.0.0.zip -Uri https://github.com/yarilc/go-toolchain/releases/download/v1.0.0/go-toolchain-v1.0.0.zip
-Invoke-WebRequest -UseBasicParsing -OutFile SHA256SUMS -Uri https://github.com/yarilc/go-toolchain/releases/download/v1.0.0/SHA256SUMS
-$hash = (Get-FileHash -Algorithm SHA256 -LiteralPath go-toolchain-v1.0.0.zip).Hash.ToLowerInvariant()
-if (-not (Get-Content -LiteralPath SHA256SUMS | Where-Object { $_ -eq "$hash  go-toolchain-v1.0.0.zip" })) { throw 'go-toolchain-v1.0.0.zip does not match SHA256SUMS' }
-gh attestation verify go-toolchain-v1.0.0.zip --repo yarilc/go-toolchain --signer-workflow yarilc/go-toolchain/.github/workflows/release.yml
-Expand-Archive -LiteralPath go-toolchain-v1.0.0.zip -DestinationPath C:\Kits
+Invoke-WebRequest -UseBasicParsing -OutFile go-toolchain-v1.1.0.zip -Uri https://github.com/yarilc/go-toolchain/releases/download/v1.1.0/go-toolchain-v1.1.0.zip
+Invoke-WebRequest -UseBasicParsing -OutFile SHA256SUMS -Uri https://github.com/yarilc/go-toolchain/releases/download/v1.1.0/SHA256SUMS
+$hash = (Get-FileHash -Algorithm SHA256 -LiteralPath go-toolchain-v1.1.0.zip).Hash.ToLowerInvariant()
+if (-not (Get-Content -LiteralPath SHA256SUMS | Where-Object { $_ -eq "$hash  go-toolchain-v1.1.0.zip" })) { throw 'go-toolchain-v1.1.0.zip does not match SHA256SUMS' }
+gh attestation verify go-toolchain-v1.1.0.zip --repo yarilc/go-toolchain --signer-workflow yarilc/go-toolchain/.github/workflows/release.yml
+Expand-Archive -LiteralPath go-toolchain-v1.1.0.zip -DestinationPath C:\Kits
 ```
 
 If you downloaded the archive with a browser instead, Windows marks the extracted scripts as downloaded from the internet and `RemoteSigned` refuses to run them. After verifying the archive, unblock them once:
 
 ```powershell
-Get-ChildItem -LiteralPath C:\Kits\go-toolchain-v1.0.0 -Recurse | Unblock-File
+Get-ChildItem -LiteralPath C:\Kits\go-toolchain-v1.1.0 -Recurse | Unblock-File
 ```
 
 Install the Go recipe:
 
 ```powershell
-Set-Location -LiteralPath C:\Kits\go-toolchain-v1.0.0
+Set-Location -LiteralPath C:\Kits\go-toolchain-v1.1.0
 .\build.ps1
 ```
 
@@ -159,11 +159,11 @@ Or with an operator-scoped Go mirror profile:
 `build.ps1` does not call `podman.exe` or the Podman Machine. It writes `go-1.27.5.json` (and optionally `go-mirror-1.json` in UTF-8 without BOM) under `%LOCALAPPDATA%\go-toolchain` (override with `-RecipeDir`, on a local drive outside the kit) and prints separate PowerShell registration commands:
 
 ```powershell
-Set-Location -LiteralPath 'C:\Kits\go-toolchain-v1.0.0'
+Set-Location -LiteralPath 'C:\Kits\go-toolchain-v1.1.0'
 hull-core --hull-toolchain add 'C:\Users\me\AppData\Local\go-toolchain\go-1.27.5.json'
 
 # Optional (only when -ModulePrefix was passed):
-Set-Location -LiteralPath 'C:\Kits\go-toolchain-v1.0.0'
+Set-Location -LiteralPath 'C:\Kits\go-toolchain-v1.1.0'
 hull-core --hull-mirror add 'C:\Users\me\AppData\Local\go-toolchain\go-mirror-1.json'
 hull-core --hull-mirror verify 'go'
 ```
@@ -181,7 +181,7 @@ Both `x86_64` and `aarch64` are supported natively. On Apple Silicon Macs (`arm6
 Prerequisites:
 - a running rootless `libkrun` Podman Machine configured with a sandbox wrapper (`--hull-setup`);
 - **a Hull release at `v1.2.0` or later**, whose sessions set `HULL_CACHE_DIR=/hull-cache` and `HULL_SCRATCH_DIR=/hull-scratch`, where the recipe keeps its caches (inside a session, `echo "$HULL_CACHE_DIR $HULL_SCRATCH_DIR"` must print `/hull-cache /hull-scratch`);
-- keep the kit and `--recipe-dir` under your shared Mac home directory (`~/kits/go-toolchain-v1.0.0`, `~/.config/go-toolchain`) outside every sandbox workspace (and outside its parent if worktree scope is enabled);
+- keep the kit and `--recipe-dir` under your shared Mac home directory (`~/kits/go-toolchain-v1.1.0`, `~/.config/go-toolchain`) outside every sandbox workspace (and outside its parent if worktree scope is enabled);
 - for `--hull-mirror add`, every ancestor directory of `--recipe-dir` must belong to your user or `root` and must not be writable by group or others (`chmod 700 ~/.config` if needed);
 - network access to Docker Hub from the Podman Machine during registration (behind a TLS-intercepting proxy, enable host CA trust in `--hull-setup`).
 
@@ -191,18 +191,18 @@ From your Mac terminal, download the release into `~/kits`, verify it and extrac
 
 ```bash
 mkdir -p ~/kits && cd ~/kits
-curl -fLO https://github.com/yarilc/go-toolchain/releases/download/v1.0.0/go-toolchain-v1.0.0.tar.gz
-curl -fLO https://github.com/yarilc/go-toolchain/releases/download/v1.0.0/SHA256SUMS
-grep ' go-toolchain-v1.0.0.tar.gz$' SHA256SUMS | shasum -a 256 -c -
-gh attestation verify go-toolchain-v1.0.0.tar.gz --repo yarilc/go-toolchain \
+curl -fLO https://github.com/yarilc/go-toolchain/releases/download/v1.1.0/go-toolchain-v1.1.0.tar.gz
+curl -fLO https://github.com/yarilc/go-toolchain/releases/download/v1.1.0/SHA256SUMS
+grep ' go-toolchain-v1.1.0.tar.gz$' SHA256SUMS | shasum -a 256 -c -
+gh attestation verify go-toolchain-v1.1.0.tar.gz --repo yarilc/go-toolchain \
   --signer-workflow yarilc/go-toolchain/.github/workflows/release.yml
-tar -xzf go-toolchain-v1.0.0.tar.gz
+tar -xzf go-toolchain-v1.1.0.tar.gz
 ```
 
 Install the Go recipe:
 
 ```bash
-cd ~/kits/go-toolchain-v1.0.0
+cd ~/kits/go-toolchain-v1.1.0
 ./build.sh
 # Or with an operator-scoped Go mirror profile:
 ./build.sh --module-prefix github.com/google/uuid --module-prefix golang.org/x/text
